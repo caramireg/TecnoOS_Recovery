@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Actividad 4: Protocolo de Conexión P2P (Escáner QR)</title>
+    <!-- Librerías locales para funcionar 100% offline -->
+    <script src="lib/qrcode.min.js"></script>
+    <script src="lib/jsQR.min.js"></script>
+    <style>
+        :root {
+            --bg-dark: #020617;      
+            --bg-panel: #0f172a;     
+            --bg-block: #1e293b;     
+            --neon-cyan: #06b6d4;    
+            --neon-magenta: #d946ef; 
+            --neon-green: #10b981;   
+            --neon-blue: #3b82f6;    
+            --neon-yellow: #facc15;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --font-main: system-ui, -apple-system, sans-serif;
+            --font-mono: 'Courier New', Courier, monospace;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 0;
+            background-image: linear-gradient(rgba(6, 182, 212, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(6, 182, 212, 0.05) 1px, transparent 1px);
+            background-size: 30px 30px;
+        }
+        @media (min-width: 768px) { body { padding: 20px; } }
+
+        .app-wrapper {
+            width: 100%;
+            max-width: 1100px;
+            background-color: var(--bg-panel);
+            border-radius: 0;
+            border: none;
+            box-shadow: none;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow-y: auto;
+        }
+        @media (min-width: 768px) {
+            .app-wrapper { border-radius: 16px; border: 1px solid #334155; box-shadow: 0 0 40px rgba(0,0,0,0.8); height: 95vh; overflow: hidden; }
+        }
+
+        header {
+            background-color: #000;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--neon-cyan);
+            flex-shrink: 0;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .title-area h1 { font-size: 1.2rem; color: var(--neon-cyan); font-family: var(--font-mono); letter-spacing: -0.5px; }
+        .title-area span { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; }
+
+        .header-actions { display: flex; gap: 10px; align-items: center; }
+        .status-badge { display: flex; align-items: center; gap: 8px; background-color: rgba(255,255,255,0.05); padding: 6px 12px; border-radius: 20px; font-size: 0.8rem; font-family: var(--font-mono); border: 1px solid #334155; }
+        .dot { width: 10px; height: 10px; border-radius: 50%; background-color: #ef4444; box-shadow: 0 0 10px #ef4444; transition: all 0.5s; }
+        .dot.online { background-color: var(--neon-green); box-shadow: 0 0 10px var(--neon-green); }
+
+        .btn-back { background-color: rgba(6, 182, 212, 0.2); color: var(--neon-cyan); text-decoration: none; padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: bold; transition: background 0.2s; border: 1px solid var(--neon-cyan); }
+        .btn-back:hover { background-color: rgba(6, 182, 212, 0.4); }
+        
+        .btn-print-net { background-color: rgba(217, 70, 239, 0.2); color: var(--neon-magenta); text-decoration: none; padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: bold; transition: background 0.2s; border: 1px solid var(--neon-magenta); cursor: pointer;}
+        .btn-print-net:hover { background-color: rgba(217, 70, 239, 0.4); }
+
+        .toggle-bar { background-color: var(--bg-block); padding: 8px 20px; display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; border-bottom: 1px solid #334155; }
+        .btn-toggle { background: transparent; color: var(--neon-cyan); border: 1px solid var(--neon-cyan); padding: 6px 12px; border-radius: 6px; cursor: pointer; font-family: var(--font-mono); font-size: 0.75rem; font-weight: bold; }
+        .btn-toggle:hover { background-color: rgba(6, 182, 212, 0.1); }
+        
+        .manual-panel { padding: 20px; background-color: rgba(6, 182, 212, 0.05); border-bottom: 1px solid #334155; transition: max-height 0.3s ease, padding 0.3s ease; max-height: 400px; overflow-y: auto; }
+        .manual-panel.hidden { max-height: 0; padding-top: 0; padding-bottom: 0; overflow: hidden; border-bottom: none; }
+        
+        .steps-container { display: flex; flex-direction: column; gap: 12px; }
+        @media (min-width: 768px) { .steps-container { flex-direction: row; } }
+        
+        .step-box { flex: 1; background-color: var(--bg-panel); border: 1px solid #475569; padding: 15px; border-radius: 8px; font-size: 0.85rem; }
+        .step-box h4 { color: var(--neon-cyan); margin-bottom: 8px; font-family: var(--font-mono); font-size: 0.95rem; }
+        .step-box.highlight { border-color: var(--neon-yellow); box-shadow: 0 0 10px rgba(250, 204, 21, 0.1); }
+        .step-box.highlight h4 { color: var(--neon-yellow); }
+
+        .main-grid { display: grid; grid-template-columns: 1fr; flex-grow: 1; }
+        @media (min-width: 800px) { .main-grid { grid-template-columns: 400px 1fr; overflow: hidden; } }
+
+        .ports-panel { padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; background-color: var(--bg-panel); }
+        @media (min-width: 800px) { .ports-panel { border-right: 1px solid #334155; } }
+
+        .port-section h3 { font-size: 0.9rem; text-transform: uppercase; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+        .tags-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+        .port-tag { background-color: var(--bg-block); border: 1px solid #475569; color: var(--text-muted); padding: 8px 12px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: all 0.2s; user-select: none; }
+        
+        .port-tag.tx:hover, .port-tag.tx.active { border-color: var(--neon-green); color: var(--neon-green); background-color: rgba(16, 185, 129, 0.1); }
+        .port-tag.tx.active { box-shadow: 0 0 10px rgba(16, 185, 129, 0.2); }
+        .port-tag.rx:hover, .port-tag.rx.active { border-color: var(--neon-magenta); color: var(--neon-magenta); background-color: rgba(217, 70, 239, 0.1); }
+        .port-tag.rx.active { box-shadow: 0 0 10px rgba(217, 70, 239, 0.2); }
+
+        .btn-generate-qr { margin-top: 15px; background-color: var(--neon-cyan); color: #000; border: none; padding: 12px; border-radius: 8px; font-weight: 900; font-size: 0.9rem; cursor: pointer; transition: all 0.2s; text-transform: uppercase; letter-spacing: 1px; }
+        .btn-generate-qr:hover { background-color: #fff; box-shadow: 0 0 15px var(--neon-cyan); }
+        
+        .btn-scan-qr { margin-top: 10px; background-color: var(--neon-yellow); color: #000; border: none; padding: 12px; border-radius: 8px; font-weight: 900; font-size: 0.9rem; cursor: pointer; transition: all 0.2s; text-transform: uppercase; letter-spacing: 1px; }
+        .btn-scan-qr:hover { background-color: #fff; box-shadow: 0 0 15px var(--neon-yellow); }
+
+        .network-panel { display: flex; flex-direction: column; background-color: var(--bg-dark); position: relative; min-height: 400px;}
+        @media (min-width: 800px) { .network-panel { min-height: auto; } }
+
+        .topology-view { flex-grow: 1; position: relative; overflow: hidden; min-height: 250px; }
+        .svg-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; }
+        .link-line { stroke: var(--neon-cyan); stroke-width: 2; opacity: 0.6; }
+
+        .node { position: absolute; border-radius: 50%; background-color: var(--bg-block); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; z-index: 2; transform: translate(-50%, -50%); transition: opacity 0.5s ease; }
+        
+        .node-center { width: 70px; height: 70px; top: 50%; left: 50%; border: 2px solid var(--neon-cyan); box-shadow: 0 0 20px rgba(6, 182, 212, 0.5); opacity: 1; }
+        .node-peer { width: 45px; height: 45px; border: 2px solid var(--text-muted); opacity: 0; }
+        .node-peer.visible { opacity: 1; border-color: var(--neon-yellow); box-shadow: 0 0 15px var(--neon-yellow);}
+
+        .peer-data { position: absolute; top: 115%; left: 50%; transform: translateX(-50%); background: rgba(15, 23, 42, 0.95); border: 1px solid var(--neon-blue); padding: 8px 12px; border-radius: 6px; font-size: 0.75rem; white-space: nowrap; display: none; text-align: center; box-shadow: 0 4px 10px rgba(0,0,0,0.5); z-index: 10; pointer-events: none; }
+        .peer-data strong { display: block; color: var(--neon-cyan); margin-bottom: 4px; font-family: var(--font-mono); font-size: 0.85rem; border-bottom: 1px solid #334155; padding-bottom: 2px; }
+        .node-peer.visible .peer-data { display: block; animation: fadeIn 0.5s; }
+        .match-tx { color: var(--neon-green); font-weight: bold; }
+        .match-rx { color: var(--neon-magenta); font-weight: bold; }
+
+        .console-log { height: 180px; background-color: rgba(0,0,0,0.8); border-top: 1px solid #334155; padding: 15px; font-family: var(--font-mono); font-size: 0.85rem; color: var(--text-main); overflow-y: auto; flex-shrink: 0; }
+        .console-line { margin-bottom: 5px; animation: typeIn 0.2s; }
+        @keyframes typeIn { from { opacity: 0; transform: translateX(-5px); } to { opacity: 1; transform: translateX(0); } }
+        .log-sys { color: var(--text-muted); }
+        .log-rx { color: var(--neon-magenta); }
+        .log-tx { color: var(--neon-green); }
+        .log-success { color: var(--neon-cyan); font-weight: bold; }
+        .log-action { color: var(--neon-yellow); font-weight: bold; }
+        .log-error { color: #ef4444; font-weight: bold; }
+
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: none; align-items: center; justify-content: center; z-index: 100; backdrop-filter: blur(4px); }
+        .modal.active { display: flex; }
+        .modal-content { background: var(--bg-panel); padding: 30px; border-radius: 12px; text-align: left; max-width: 450px; border: 2px solid transparent; box-shadow: 0 10px 30px rgba(0,0,0,0.5); transform: scale(0.9); transition: transform 0.3s; margin: 20px;}
+        .modal.active .modal-content { transform: scale(1); }
+        
+        .modal-error-border { border-color: var(--neon-magenta); text-align: center;}
+        .modal-qr { border-color: var(--neon-cyan); text-align: center; }
+
+        #qrcode { margin: 20px auto; display: flex; justify-content: center; background: #fff; padding: 15px; border-radius: 8px; width: fit-content; }
+
+        .btn-close { color: #fff; border: none; padding: 12px 20px; border-radius: 6px; font-weight: bold; cursor: pointer; margin-top: 20px; width: 100%; font-size: 1rem; }
+        .btn-error { background: var(--neon-magenta); }
+        .btn-cyan { background: var(--neon-cyan); color: #000; text-transform: uppercase;}
+
+        @media print {
+            body { background: #fff; color: #000; padding: 0; margin: 0; display: block; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .toggle-bar, .manual-panel, .ports-panel, .console-log, .btn-back, .btn-print-net, .status-badge { display: none !important; }
+            header { background: #fff; border-bottom: 2px solid #000; padding: 10px 0;}
+            .title-area h1, .title-area span { color: #000 !important; }
+            .app-wrapper { border: none; box-shadow: none; height: auto; max-width: 100%; display: block; }
+            .main-grid { display: block; }
+            .network-panel { background: #fff; min-height: 500px; display: block; padding-top: 50px;}
+            .svg-layer { opacity: 1; }
+            .link-line { stroke: #333; }
+            .node { opacity: 1; border-color: #000 !important; }
+            .node-center { border: 2px solid #000; color: #000; box-shadow: none; }
+            .peer-data { display: block; background: #fff; color: #000; border: 1px solid #000; box-shadow: none; position: absolute;}
+            .peer-data strong { color: #000; border-bottom: 1px solid #000;}
+            .match-tx, .match-rx { color: #333; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-wrapper">
+        <header>
+            <div class="title-area">
+                <h1>> PROTOCOLO_P2P_QR.exe</h1>
+                <span>Red de Apoyo en el Aula</span>
+            </div>
+            <div class="header-actions">
+                <div class="status-badge" id="statusBadge">
+                    <span class="dot" id="statusDot"></span>
+                    <span id="statusText">PREPARACIÓN</span>
+                </div>
+                <button class="btn-print-net" onclick="window.print()">🖨️ Imprimir Red</button>
+                <a href="index.html" class="btn-back">⬅️ Menú</a>
+            </div>
+        </header>
+
+        <div class="toggle-bar">
+            <span style="font-weight: bold; display: none;">¿Cómo se realiza esta actividad? Lee las instrucciones ⬇️</span>
+            <button class="btn-toggle" onclick="toggleManual()" id="btnToggle" style="margin-left: auto;">Ocultar Instrucciones</button>
+        </div>
+        
+        <div class="manual-panel" id="manualPanel">
+            <p style="margin-bottom: 15px; font-size: 0.95rem;">En una red P2P, todas las computadoras se apoyan entre sí. Hoy, <strong>el salón será nuestra red</strong>.</p>
+            <div class="steps-container">
+                <div class="step-box">
+                    <h4>Paso 1: Configura tu Perfil</h4>
+                    <p>Selecciona qué ofreces <span style="color: var(--neon-green); font-weight:bold;">[Tx]</span> y qué necesitas <span style="color: var(--neon-magenta); font-weight:bold;">[Rx]</span> hoy.</p>
+                </div>
+                <div class="step-box highlight">
+                    <h4>Paso 2: Comparte tu QR</h4>
+                    <p>Haz clic en "Generar Mi QR" y muéstralo a un compañero.</p>
+                </div>
+                <div class="step-box">
+                    <h4>Paso 3: Escanea para Match 📷</h4>
+                    <p>Usa "Escanear Compañero" para tomar una foto del QR de otro. Si sus necesidades y ofertas cruzan, ¡Hacen Match!</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-grid">
+            <div class="ports-panel">
+                <div class="port-section">
+                    <h3 style="color: var(--text-main); font-size: 0.85rem; margin-bottom: 5px;">Tu Nombre (Alias):</h3>
+                    <input type="text" id="userName" placeholder="Ej: Neo, Trinity" style="width:100%; padding: 10px; border-radius: 6px; border: 1px solid var(--neon-cyan); background: rgba(0,0,0,0.5); color: var(--text-main); font-family: var(--font-mono); margin-bottom: 15px;" oninput="guardarDatos()">
+                    
+                    <h3 style="color: var(--neon-green);">[Tx] ¿Qué ofrezco hoy?</h3>
+                    <div class="tags-grid" id="tx-tags">
+                        <div class="port-tag tx" onclick="toggleTag(this, 'tx')">🤣 Hacer reír / Chistes</div>
+                        <div class="port-tag tx" onclick="toggleTag(this, 'tx')">🎧 Escuchar atentamente</div>
+                        <div class="port-tag tx" onclick="toggleTag(this, 'tx')">🎮 Jugar un rato en el recreo</div>
+                        <div class="port-tag tx" onclick="toggleTag(this, 'tx')">📚 Ayudar con un proyecto</div>
+                        <div class="port-tag tx" onclick="toggleTag(this, 'tx')">🫂 Dar un abrazo de apoyo</div>
+                    </div>
+                </div>
+
+                <div class="port-section">
+                    <h3 style="color: var(--neon-magenta);">[Rx] ¿Qué necesito hoy?</h3>
+                    <div class="tags-grid" id="rx-tags">
+                        <div class="port-tag rx" onclick="toggleTag(this, 'rx')">🗣️ Hablar sobre el sismo</div>
+                        <div class="port-tag rx" onclick="toggleTag(this, 'rx')">🤫 Silencio y no hablar del tema</div>
+                        <div class="port-tag rx" onclick="toggleTag(this, 'rx')">🫂 Compañía sin palabras</div>
+                        <div class="port-tag rx" onclick="toggleTag(this, 'rx')">🧩 Distraerme con un juego</div>
+                        <div class="port-tag rx" onclick="toggleTag(this, 'rx')">🤝 Ayuda porque me siento atrasado</div>
+                    </div>
+                </div>
+
+                <button class="btn-generate-qr" onclick="generarQR()">Generar Mi Código QR</button>
+                <button class="btn-scan-qr" onclick="document.getElementById('scanMethodModal').classList.add('active')">📷 Escanear Compañero</button>
+                
+                <input type="file" id="qr-camera" accept="image/*" capture="environment" style="display: none;" onchange="manejarFotoQR(event)">
+                <input type="file" id="qr-file" accept="image/*" style="display: none;" onchange="manejarFotoQR(event)">
+            </div>
+
+            <div class="network-panel">
+                <div class="topology-view" id="topology">
+                    <svg class="svg-layer" id="svg-lines">
+                        <!-- Las líneas se dibujarán dinámicamente -->
+                    </svg>
+                    <div class="node node-center">YO</div>
+                    <!-- Los nodos compañeros se dibujarán dinámicamente -->
+                    <div id="dynamic-nodes"></div>
+                </div>
+
+                <div class="console-log" id="consoleLog">
+                    <div class="console-line log-sys">> Sistema P2P con escaneo QR iniciado.</div>
+                    <div class="console-line log-sys">> Listo para emparejamiento físico (Offline).</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modales -->
+    <div class="modal" id="errorModal">
+        <div class="modal-content modal-error-border">
+            <h2 style="color: var(--neon-magenta); margin-bottom: 10px;">⚠️ Perfil Incompleto</h2>
+            <p style="font-size: 0.9rem; color: var(--text-main);">Debes ingresar tu nombre, seleccionar al menos <strong>una oferta (Verde)</strong> y <strong>una necesidad (Morada)</strong>.</p>
+            <button class="btn-close btn-error" onclick="document.getElementById('errorModal').classList.remove('active')">Entendido</button>
+        </div>
+    </div>
+
+    <div class="modal" id="qrModal">
+        <div class="modal-content modal-qr">
+            <h2 style="color: var(--neon-cyan); margin-bottom: 5px;">Tu Protocolo QR</h2>
+            <p style="font-size: 0.85rem; color: var(--text-muted);">Pide a un compañero que use el botón "Escanear" para tomarle una foto a esta pantalla.</p>
+            <div id="qrcode"></div>
+            <button class="btn-close btn-cyan" onclick="document.getElementById('qrModal').classList.remove('active')">Cerrar</button>
+        </div>
+    </div>
+
+    <div class="modal" id="scanMethodModal">
+        <div class="modal-content" style="border-color: var(--neon-yellow); text-align: center;">
+            <h2 style="color: var(--neon-yellow); margin-bottom: 15px;">Método de Escaneo</h2>
+            <p style="font-size: 0.9rem; color: var(--text-main); margin-bottom: 20px;">Selecciona cómo deseas escanear el QR de tu compañero. Si estás en PC puedes subir una captura de pantalla.</p>
+            
+            <button class="btn-scan-qr" style="width: 100%; margin-bottom: 10px;" onclick="document.getElementById('scanMethodModal').classList.remove('active'); document.getElementById('qr-camera').click()">📸 Tomar Foto (Cámara)</button>
+            <button class="btn-generate-qr" style="width: 100%; background-color: var(--bg-block); color: var(--text-main); border: 1px solid var(--neon-cyan);" onclick="document.getElementById('scanMethodModal').classList.remove('active'); document.getElementById('qr-file').click()">📁 Subir Archivo / Captura</button>
+            
+            <button class="btn-close" style="background: transparent; color: var(--text-muted); border: 1px solid #334155; margin-top: 15px;" onclick="document.getElementById('scanMethodModal').classList.remove('active')">Cancelar</button>
+        </div>
+    </div>
+
+    <canvas id="hidden-canvas" style="display:none;"></canvas>
+
+    <script>
+        const manual = document.getElementById('manualPanel');
+        const btnToggle = document.getElementById('btnToggle');
+        
+        let misTx = [];
+        let misRx = [];
+        let connections = []; // Guarda los matches realizados
+        let qrcode_obj = null;
+
+        window.onload = () => {
+            if(window.innerWidth < 800) toggleManual();
+            cargarDatos();
+            renderizarRed();
+        };
+
+        function toggleManual() {
+            if(manual.classList.contains('hidden')) {
+                manual.classList.remove('hidden');
+                btnToggle.innerText = "Ocultar Instrucciones";
+            } else {
+                manual.classList.add('hidden');
+                btnToggle.innerText = "Leer Instrucciones";
+            }
+        }
+
+        function toggleTag(element, type) {
+            element.classList.toggle('active');
+            guardarDatos();
+        }
+
+        function guardarDatos() {
+            misTx = Array.from(document.querySelectorAll('.port-tag.tx.active')).map(el => el.innerText);
+            misRx = Array.from(document.querySelectorAll('.port-tag.rx.active')).map(el => el.innerText);
+            const nombre = document.getElementById('userName').value.trim();
+            
+            localStorage.setItem('maker_act4_tx', JSON.stringify(misTx));
+            localStorage.setItem('maker_act4_rx', JSON.stringify(misRx));
+            localStorage.setItem('maker_act4_name', nombre);
+        }
+
+        function cargarDatos() {
+            misTx = JSON.parse(localStorage.getItem('maker_act4_tx') || '[]');
+            misRx = JSON.parse(localStorage.getItem('maker_act4_rx') || '[]');
+            const nombre = localStorage.getItem('maker_act4_name') || '';
+            
+            document.getElementById('userName').value = nombre;
+            
+            document.querySelectorAll('.port-tag.tx').forEach(el => {
+                if(misTx.includes(el.innerText)) el.classList.add('active');
+            });
+            document.querySelectorAll('.port-tag.rx').forEach(el => {
+                if(misRx.includes(el.innerText)) el.classList.add('active');
+            });
+
+            connections = JSON.parse(localStorage.getItem('maker_act4_connections') || '[]');
+        }
+
+        const consoleLog = document.getElementById('consoleLog');
+        function writeLog(text, type = 'sys') {
+            const line = document.createElement('div');
+            line.className = `console-line log-${type}`;
+            line.innerText = `> ${text}`;
+            consoleLog.appendChild(line);
+            consoleLog.scrollTop = consoleLog.scrollHeight; 
+        }
+
+        function generarQR() {
+            guardarDatos();
+            const nombre = document.getElementById('userName').value.trim();
+            if(misTx.length === 0 || misRx.length === 0 || nombre === "") {
+                document.getElementById('errorModal').classList.add('active');
+                return;
+            }
+
+            try {
+                const dataObj = { n: nombre, t: misTx, r: misRx };
+                // qrcode.js falla con emojis/tildes. Lo convertimos a Base64 puro (seguro para QR).
+                const utf8Str = unescape(encodeURIComponent(JSON.stringify(dataObj)));
+                const qrString = btoa(utf8Str);
+
+                document.getElementById('qrcode').innerHTML = "";
+                qrcode_obj = new QRCode(document.getElementById("qrcode"), {
+                    text: qrString,
+                    width: 220,
+                    height: 220,
+                    colorDark : "#000000",
+                    colorLight : "#ffffff",
+                    correctLevel : 1 // 1 = L, 0 = M, 3 = Q, 2 = H
+                });
+
+                document.getElementById('qrModal').classList.add('active');
+                writeLog(`QR Generado para el usuario ${nombre}. Esperando escaneo externo...`, 'sys');
+            } catch(e) {
+                writeLog("Error al generar el QR: " + e.message, "error");
+                alert("Error técnico al generar el QR. Intenta recargar la página.");
+            }
+        }
+
+        function manejarFotoQR(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            writeLog("Foto recibida. Analizando Código QR...", "action");
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.getElementById("hidden-canvas");
+                    const ctx = canvas.getContext("2d");
+                    
+                    // Escalar imagen para no colapsar la memoria (máx 800px)
+                    const MAX_WIDTH = 800;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > MAX_WIDTH) {
+                        height *= MAX_WIDTH / width;
+                        width = MAX_WIDTH;
+                    }
+                    
+                    canvas.width = width;
+                    canvas.height = height;
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                    const code = jsQR(imageData.data, imageData.width, imageData.height, {
+                        inversionAttempts: "dontInvert",
+                    });
+
+                    if (code) {
+                        procesarQRLeido(code.data);
+                    } else {
+                        writeLog("ERROR: No se encontró ningún QR válido en la foto. Intenta tomarla más cerca y con buena luz.", "error");
+                    }
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function procesarQRLeido(qrRawData) {
+            try {
+                // Decodificamos el Base64 y luego el UTF-8
+                const utf8Str = atob(qrRawData);
+                const decodedString = decodeURIComponent(escape(utf8Str));
+                const peerData = JSON.parse(decodedString);
+                const pName = peerData.n;
+                const pTx = peerData.t || [];
+                const pRx = peerData.r || [];
+
+                writeLog(`Protocolo detectado: NODO [${pName}]`, 'success');
+                
+                // Verificar si hay match
+                let matchRealizado = false;
+                let matchReason = "";
+
+                // Lo que él ofrece, es lo que yo necesito?
+                for (let r of misRx) {
+                    if (pTx.includes(r)) {
+                        matchRealizado = true;
+                        matchReason = `Él te ofrece: ${r}`;
+                        break;
+                    }
+                }
+
+                // Lo que yo ofrezco, es lo que él necesita?
+                if (!matchRealizado) {
+                    for (let t of misTx) {
+                        if (pRx.includes(t)) {
+                            matchRealizado = true;
+                            matchReason = `Tú le ofreces: ${t}`;
+                            break;
+                        }
+                    }
+                }
+
+                if (matchRealizado) {
+                    writeLog(`¡MATCH P2P EXITOSO! Razón: ${matchReason}`, 'tx');
+                    agregarConexion(pName, matchReason);
+                } else {
+                    writeLog(`El protocolo con ${pName} no es compatible en este momento. Sigue buscando.`, 'error');
+                }
+
+            } catch (e) {
+                writeLog("ERROR: El código QR escaneado no pertenece a esta actividad.", "error");
+            }
+        }
+
+
+
+        function agregarConexion(nombre, razon) {
+            // Verificar que no exista ya
+            if(connections.some(c => c.n === nombre)) {
+                writeLog(`Ya estás conectado con ${nombre}.`, 'sys');
+                return;
+            }
+
+            connections.push({ n: nombre, r: razon });
+            localStorage.setItem('maker_act4_connections', JSON.stringify(connections));
+            
+            // Recompensar XP
+            let xp = parseInt(localStorage.getItem('maker_xp') || 0);
+            localStorage.setItem('maker_xp', xp + 15);
+            
+            document.getElementById('statusText').innerText = "ONLINE";
+            document.getElementById('statusText').style.color = "var(--neon-green)";
+            document.getElementById('statusDot').classList.add('online');
+
+            renderizarRed();
+        }
+
+        function renderizarRed() {
+            const svg = document.getElementById('svg-lines');
+            const nodesContainer = document.getElementById('dynamic-nodes');
+            
+            svg.innerHTML = '';
+            nodesContainer.innerHTML = '';
+
+            // Posiciones predefinidas para hasta 6 conexiones alrededor del centro
+            const positions = [
+                { top: 20, left: 20 },
+                { top: 20, left: 80 },
+                { top: 80, left: 20 },
+                { top: 80, left: 80 },
+                { top: 50, left: 15 },
+                { top: 50, left: 85 }
+            ];
+
+            connections.forEach((conn, index) => {
+                if(index >= positions.length) return; // Limite gráfico
+                const pos = positions[index];
+                
+                // Línea
+                svg.innerHTML += `<line x1="50%" y1="50%" x2="${pos.left}%" y2="${pos.top}%" class="link-line" />`;
+                
+                // Nodo
+                nodesContainer.innerHTML += `
+                    <div class="node node-peer visible" style="top: ${pos.top}%; left: ${pos.left}%;">
+                        📡
+                        <div class="peer-data">
+                            <strong>${conn.n}</strong>
+                            <span class="match-tx">${conn.r}</span>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+    </script>
+</body>
+</html>

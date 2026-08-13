@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Actividad 5: Hackathon de Soluciones (Design Thinking)</title>
+    <style>
+        :root {
+            --bg-blueprint: #0f172a;
+            --bg-panel: #1e293b;
+            --blueprint-line: rgba(56, 189, 248, 0.15);
+            --neon-cyan: #38bdf8;
+            --neon-yellow: #facc15;
+            --neon-green: #4ade80;
+            --neon-orange: #fb923c;
+            --neon-purple: #c084fc;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --font-main: system-ui, -apple-system, sans-serif;
+            --font-mono: 'Courier New', Courier, monospace;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg-blueprint);
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 0;
+            background-image: linear-gradient(var(--blueprint-line) 1px, transparent 1px), linear-gradient(90deg, var(--blueprint-line) 1px, transparent 1px);
+            background-size: 40px 40px;
+            background-position: center center;
+        }
+        @media (min-width: 768px) { body { padding: 20px; } }
+
+        .app-wrapper {
+            width: 100%;
+            max-width: 1300px;
+            background-color: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(8px);
+            border-radius: 0;
+            border: none;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            height: 100vh;
+        }
+        @media (min-width: 768px) {
+            .app-wrapper { border-radius: 16px; border: 2px solid var(--neon-cyan); box-shadow: 0 0 30px rgba(56, 189, 248, 0.2); height: 95vh; overflow: hidden; }
+        }
+
+        header {
+            background-color: var(--bg-panel);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--neon-cyan);
+            flex-shrink: 0;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .title-area h1 { font-size: 1.3rem; color: var(--text-main); display: flex; align-items: center; gap: 10px; }
+        .title-area span { font-size: 0.8rem; color: var(--neon-cyan); font-family: var(--font-mono); text-transform: uppercase; display: block; margin-top: 4px; }
+
+        .header-actions { display: flex; gap: 10px; align-items: center; }
+        .status-badge { background-color: rgba(250, 204, 21, 0.1); color: var(--neon-yellow); border: 1px solid var(--neon-yellow); padding: 6px 12px; border-radius: 8px; font-size: 0.85rem; font-weight: bold; font-family: var(--font-mono); display: flex; align-items: center; gap: 8px; }
+        
+        .btn-back { background-color: rgba(56, 189, 248, 0.2); color: var(--neon-cyan); text-decoration: none; padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: bold; transition: background 0.2s; border: 1px solid var(--neon-cyan); }
+        .btn-back:hover { background-color: rgba(56, 189, 248, 0.4); }
+
+        .toggle-bar { background-color: var(--bg-panel); padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed var(--text-muted); flex-wrap: wrap; gap: 10px; }
+        .btn-toggle { background: transparent; color: var(--neon-cyan); border: 1px solid var(--neon-cyan); padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.8rem; font-weight: bold; transition: all 0.2s; }
+        .btn-toggle:hover { background-color: rgba(56, 189, 248, 0.1); }
+        
+        .manual-panel { padding: 20px; background-color: rgba(30, 41, 59, 0.9); border-bottom: 1px solid var(--neon-cyan); transition: max-height 0.3s ease, padding 0.3s ease; max-height: 500px; overflow-y: auto; }
+        .manual-panel.hidden { max-height: 0; padding-top: 0; padding-bottom: 0; border-bottom: none; overflow: hidden; }
+
+        .instruction-grid { display: grid; grid-template-columns: 1fr; gap: 15px; margin-bottom: 15px; }
+        @media (min-width: 768px) { .instruction-grid { grid-template-columns: 1fr 1fr 1fr 1fr; } }
+
+        .step-card { background: rgba(0,0,0,0.3); border-left: 4px solid var(--neon-cyan); padding: 15px; border-radius: 0 8px 8px 0; }
+        .step-card h4 { color: var(--neon-cyan); margin-bottom: 8px; font-family: var(--font-mono); font-size: 0.9rem;}
+        .step-card p { font-size: 0.85rem; color: var(--text-main); line-height: 1.4; }
+
+        .workspace { display: flex; flex-direction: column; flex-grow: 1; }
+        @media (min-width: 900px) { .workspace { flex-direction: row; overflow: hidden; } }
+
+        .selectors-panel { flex: 2; padding: 20px; overflow-y: auto; display: grid; grid-template-columns: 1fr; gap: 20px; }
+        @media (min-width: 768px) { .selectors-panel { grid-template-columns: 1fr 1fr; } }
+        @media (min-width: 900px) { .selectors-panel { border-right: 1px solid rgba(255,255,255,0.1); } }
+
+        .section-group { background: rgba(0,0,0,0.2); padding: 15px; border-radius: 12px; border: 1px solid #334155; }
+        .section-title { font-size: 1rem; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; font-family: var(--font-mono);}
+        .title-bug { color: var(--neon-orange); }
+        .title-tech { color: var(--neon-green); }
+        .title-target { color: var(--neon-purple); }
+        .title-resource { color: var(--neon-yellow); }
+
+        .tags-container { display: flex; flex-wrap: wrap; gap: 8px; }
+
+        .tag-btn { background: var(--bg-panel); border: 1px solid var(--text-muted); color: var(--text-muted); padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.8rem; transition: all 0.2s; user-select: none; }
+        .tag-btn.bug:hover { border-color: var(--neon-orange); color: var(--neon-orange); }
+        .tag-btn.bug.selected { background: rgba(251, 146, 60, 0.15); border-color: var(--neon-orange); color: var(--neon-orange); box-shadow: 0 0 10px rgba(251, 146, 60, 0.2); }
+        
+        .tag-btn.tech:hover { border-color: var(--neon-green); color: var(--neon-green); }
+        .tag-btn.tech.selected { background: rgba(74, 222, 128, 0.15); border-color: var(--neon-green); color: var(--neon-green); box-shadow: 0 0 10px rgba(74, 222, 128, 0.2); }
+        
+        .tag-btn.target:hover { border-color: var(--neon-purple); color: var(--neon-purple); }
+        .tag-btn.target.selected { background: rgba(192, 132, 252, 0.15); border-color: var(--neon-purple); color: var(--neon-purple); box-shadow: 0 0 10px rgba(192, 132, 252, 0.2); }
+        
+        .tag-btn.resource:hover { border-color: var(--neon-yellow); color: var(--neon-yellow); }
+        .tag-btn.resource.selected { background: rgba(250, 204, 21, 0.15); border-color: var(--neon-yellow); color: var(--neon-yellow); box-shadow: 0 0 10px rgba(250, 204, 21, 0.2); }
+
+        .custom-input-wrap { width: 100%; margin-top: 8px; display: flex; gap: 10px; }
+        .custom-input { flex: 1; background: rgba(0,0,0,0.3); border: 1px solid var(--text-muted); padding: 8px; border-radius: 6px; color: var(--text-main); outline: none; font-size: 0.85rem;}
+        .custom-input:focus { border-color: var(--neon-cyan); }
+
+        .canvas-panel { flex: 1.2; padding: 20px; background-color: rgba(0,0,0,0.4); display: flex; flex-direction: column; overflow-y: auto; }
+
+        .canvas-header { color: var(--neon-cyan); font-family: var(--font-mono); font-size: 1.1rem; margin-bottom: 15px; border-bottom: 1px solid var(--neon-cyan); padding-bottom: 10px; }
+
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 6px; color: var(--text-main); font-size: 0.85rem; font-weight: bold; }
+        .form-input { width: 100%; background: rgba(30, 41, 59, 0.8); border: 1px solid #475569; padding: 10px; border-radius: 8px; color: var(--neon-yellow); font-family: var(--font-mono); font-size: 0.95rem; outline: none; }
+        .form-textarea { width: 100%; background: rgba(30, 41, 59, 0.8); border: 1px solid #475569; padding: 10px; border-radius: 8px; color: var(--text-main); font-size: 0.9rem; outline: none; resize: vertical; min-height: 80px; line-height: 1.4; }
+        .form-input:focus, .form-textarea:focus { border-color: var(--neon-cyan); box-shadow: 0 0 10px rgba(56, 189, 248, 0.2); }
+
+        .btn-generate { margin-top: 15px; background-color: var(--neon-cyan); color: #000; font-weight: 900; font-size: 1rem; border: none; padding: 15px; border-radius: 8px; cursor: pointer; text-transform: uppercase; letter-spacing: 1px; transition: all 0.2s; opacity: 0.5; pointer-events: none; }
+        .btn-generate.ready { opacity: 1; pointer-events: all; box-shadow: 0 0 20px rgba(56, 189, 248, 0.4); }
+        .btn-generate.ready:hover { background-color: #fff; }
+        .btn-generate.ready:active { transform: scale(0.98); }
+
+        .btn-load { background-color: var(--neon-green); color: #000; font-weight: 900; font-size: 0.85rem; border: none; padding: 8px; border-radius: 6px; cursor: pointer; text-transform: uppercase; margin-bottom: 15px; display: none; }
+        .btn-load:hover { box-shadow: 0 0 15px rgba(74, 222, 128, 0.4); }
+
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: none; align-items: center; justify-content: center; z-index: 100; backdrop-filter: blur(5px); padding: 15px;}
+        .modal.active { display: flex; animation: fadeIn 0.3s; }
+        
+        .blueprint-card { background-color: #0f172a; border: 2px solid var(--neon-cyan); width: 100%; max-width: 800px; max-height: 95vh; overflow-y: auto; border-radius: 12px; padding: 25px; position: relative; box-shadow: 0 0 40px rgba(56, 189, 248, 0.4); background-image: linear-gradient(rgba(56, 189, 248, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(56, 189, 248, 0.1) 1px, transparent 1px); background-size: 20px 20px; }
+        
+        .stamp { position: absolute; top: 20px; right: 20px; border: 3px solid var(--neon-green); color: var(--neon-green); padding: 5px 10px; font-family: var(--font-mono); font-weight: bold; font-size: 1.2rem; transform: rotate(15deg); border-radius: 8px; opacity: 0.8; }
+        .bp-header { text-align: center; margin-bottom: 25px; border-bottom: 2px dashed var(--neon-cyan); padding-bottom: 15px; padding-right: 120px;}
+        .bp-title { font-size: 1.8rem; color: var(--neon-yellow); text-transform: uppercase; font-family: var(--font-mono); }
+        .bp-subtitle { font-size: 0.9rem; color: var(--neon-cyan); }
+
+        .bp-grid { display: grid; grid-template-columns: 1fr; gap: 15px; margin-bottom: 20px; }
+        @media (min-width: 600px) { .bp-grid { grid-template-columns: 1fr 1fr; } }
+        
+        .bp-box { background: rgba(0,0,0,0.6); border: 1px solid var(--text-muted); padding: 15px; border-radius: 8px; }
+        .bp-box h5 { color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; margin-bottom: 5px;}
+        .bp-box p { font-size: 0.95rem; color: var(--text-main); font-weight: bold; line-height: 1.4;}
+        
+        .bp-full { grid-column: 1 / -1; }
+        .bp-full p { font-weight: normal; color: #cbd5e1; white-space: pre-wrap;}
+
+        .btn-actions { display: flex; gap: 10px; margin-top: 10px; }
+        .btn-close-modal, .btn-print { flex: 1; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: bold; transition: all 0.2s; border: none;}
+        .btn-close-modal { background: var(--bg-panel); color: var(--text-main); border: 1px solid var(--text-muted); }
+        .btn-close-modal:hover { background: var(--text-main); color: var(--bg-panel); }
+        .btn-print { background: var(--neon-cyan); color: #000; }
+        .btn-print:hover { background: #fff; box-shadow: 0 0 15px var(--neon-cyan); }
+
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+
+        @media print {
+            body { background: #fff; color: #000; padding: 0; margin: 0; display: block; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .app-wrapper, .modal { display: none !important; }
+            #blueprintModal { display: block !important; position: static; background: transparent; padding: 0;}
+            .blueprint-card { border: 2px solid #000; background: #fff; width: 100%; max-width: none; box-shadow: none; padding: 20px; overflow: visible; height: auto;}
+            .blueprint-card * { color: #000 !important; border-color: #000 !important; text-shadow: none !important;}
+            .bp-box { background: transparent !important; }
+            .stamp { border: 3px solid #000; color: #000; }
+            .btn-actions, .bp-header p { display: none !important; }
+            .bp-title { font-size: 2rem; margin-bottom: 5px; }
+            .bp-header { padding-right: 0; margin-bottom: 15px; }
+            .stamp { position: static; display: inline-block; transform: none; margin-top: 10px;}
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-wrapper">
+        <header>
+            <div class="title-area">
+                <h1>🛠️ Mesa de Ideación Maker: Design Thinking</h1>
+                <span>Tecno Academia Manizales - Reto Comunitario</span>
+            </div>
+            <div class="header-actions">
+                <div class="status-badge">
+                    <span class="dot" style="width:10px; height:10px; background:var(--neon-yellow); border-radius:50%; box-shadow: 0 0 10px var(--neon-yellow); animation: pulse 2s infinite;"></span>
+                    INNOVACIÓN ACTIVA
+                </div>
+                <a href="index.html" class="btn-back">⬅️ Menú</a>
+            </div>
+        </header>
+
+        <div class="toggle-bar">
+            <span style="font-weight: bold; display: none;">¿Qué vamos a hacer hoy?</span>
+            <button class="btn-toggle" onclick="toggleManual()" id="btnToggle" style="margin-left:auto;">Ocultar Instrucciones</button>
+        </div>
+        
+        <div class="manual-panel" id="manualPanel">
+            <p style="margin-bottom: 15px; font-size: 0.95rem;">La tecnología sirve para cambiar nuestro entorno. En lugar de sentirnos atrapados por lo que pasó durante el sismo, vamos a aplicar <strong>Design Thinking</strong> para construir un prototipo real.</p>
+            <div class="instruction-grid">
+                <div class="step-card" style="border-color: var(--neon-orange);">
+                    <h4>Paso 1: El Problema (Bug)</h4>
+                    <p>Elige un problema crítico dejado por el sismo.</p>
+                </div>
+                <div class="step-card" style="border-color: var(--neon-purple);">
+                    <h4>Paso 2: Público Objetivo</h4>
+                    <p>¿A quién va dirigida tu solución? Piensa en empatía.</p>
+                </div>
+                <div class="step-card" style="border-color: var(--neon-green);">
+                    <h4>Paso 3: Tecnologías</h4>
+                    <p>Combina 1 o más tecnologías de la TecnoAcademia.</p>
+                </div>
+                <div class="step-card" style="border-color: var(--neon-yellow);">
+                    <h4>Paso 4: El Blueprint</h4>
+                    <p>Describe tu idea, recursos y barreras. Luego imprímelo.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="workspace">
+            <div class="selectors-panel">
+                <div class="section-group">
+                    <h3 class="section-title title-bug">🚫 1. Problema (Bug)</h3>
+                    <div class="tags-container" id="bugContainer">
+                        <div class="tag-btn bug" onclick="selectBug(this, 'Falta de agua potable')">Falta de agua potable</div>
+                        <div class="tag-btn bug" onclick="selectBug(this, 'Mascotas asustadas/perdidas')">Mascotas asustadas</div>
+                        <div class="tag-btn bug" onclick="selectBug(this, 'Apagones de energía')">Apagones de energía</div>
+                        <div class="tag-btn bug" onclick="selectBug(this, 'No hay comunicación')">No hay comunicación</div>
+                        <div class="tag-btn bug" onclick="selectBug(this, 'Estructuras afectadas')">Estructuras afectadas</div>
+                    </div>
+                    <div class="custom-input-wrap">
+                        <input type="text" class="custom-input" id="customBug" placeholder="Otro problema..." oninput="checkFormReady()">
+                    </div>
+                </div>
+
+                <div class="section-group">
+                    <h3 class="section-title title-target">👥 2. Público Objetivo</h3>
+                    <div class="tags-container" id="targetContainer">
+                        <div class="tag-btn target" onclick="selectTarget(this, 'Niños y Niñas')">Niños y Niñas</div>
+                        <div class="tag-btn target" onclick="selectTarget(this, 'Adultos Mayores')">Adultos Mayores</div>
+                        <div class="tag-btn target" onclick="selectTarget(this, 'Animales / Mascotas')">Mascotas</div>
+                        <div class="tag-btn target" onclick="selectTarget(this, 'Rescatistas')">Rescatistas</div>
+                        <div class="tag-btn target" onclick="selectTarget(this, 'Comunidad General')">Comunidad General</div>
+                    </div>
+                    <div class="custom-input-wrap">
+                        <input type="text" class="custom-input" id="customTarget" placeholder="Otro público..." oninput="checkFormReady()">
+                    </div>
+                </div>
+
+                <div class="section-group">
+                    <h3 class="section-title title-tech">⚙️ 3. Herramientas Tecnológicas</h3>
+                    <p style="font-size:0.75rem; color:var(--text-muted); margin-bottom:5px;">(Puedes elegir varias)</p>
+                    <div class="tags-container" id="techContainer">
+                        <div class="tag-btn tech" onclick="toggleTech(this, 'App Móvil')">📱 App Móvil</div>
+                        <div class="tag-btn tech" onclick="toggleTech(this, 'Robótica/Drones')">🤖 Robótica/Drones</div>
+                        <div class="tag-btn tech" onclick="toggleTech(this, 'Sensores/Arduino')">📡 Sensores/Arduino</div>
+                        <div class="tag-btn tech" onclick="toggleTech(this, 'Biotecnología')">🧬 Biotecnología</div>
+                        <div class="tag-btn tech" onclick="toggleTech(this, 'Impresión 3D')">🖨️ Impresión 3D</div>
+                        <div class="tag-btn tech" onclick="toggleTech(this, 'Energía Solar')">☀️ Energía Solar</div>
+                        <div class="tag-btn tech" onclick="toggleTech(this, 'Radiocomunicación')">📻 Radiocomunicación</div>
+                    </div>
+                </div>
+
+                <div class="section-group">
+                    <h3 class="section-title title-resource">♻️ 4. Recurso Local Disponible</h3>
+                    <p style="font-size:0.75rem; color:var(--text-muted); margin-bottom:5px;">(Aprovecha lo que hay a la mano tras el sismo)</p>
+                    <div class="tags-container" id="resourceContainer">
+                        <div class="tag-btn resource" onclick="toggleResource(this, 'Botellas Plásticas')">Botellas Plásticas</div>
+                        <div class="tag-btn resource" onclick="toggleResource(this, 'Escombros de ladrillo')">Escombros</div>
+                        <div class="tag-btn resource" onclick="toggleResource(this, 'Baterías de carros')">Baterías usadas</div>
+                        <div class="tag-btn resource" onclick="toggleResource(this, 'Agua Lluvia')">Agua Lluvia</div>
+                        <div class="tag-btn resource" onclick="toggleResource(this, 'Ropa Vieja / Telas')">Telas viejas</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="canvas-panel">
+                <div class="canvas-header">> CONSOLA DE DISEÑO - PITCH</div>
+                <button class="btn-load" id="btnLoad" onclick="cargarProyectoGuardado()">📂 Cargar Último Proyecto</button>
+                
+                <div class="form-group">
+                    <label for="projectName">Nombre clave de tu Solución:</label>
+                    <input type="text" id="projectName" class="form-input" placeholder="Ej: AquaFiltro 3000" oninput="checkFormReady()">
+                </div>
+                
+                <div class="form-group">
+                    <label for="projectDesc">¿Cómo funciona y cómo integra la tecnología/recursos elegidos?</label>
+                    <textarea id="projectDesc" class="form-textarea" placeholder="Desarrollaremos un sistema que utiliza los sensores para..." oninput="checkFormReady()"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="projectRisks">¿Qué riesgos técnicos o barreras existen para fabricarlo?</label>
+                    <textarea id="projectRisks" class="form-textarea" placeholder="Un riesgo es que no haya suficiente sol para los paneles, por lo que..." oninput="checkFormReady()" style="min-height: 60px;"></textarea>
+                </div>
+
+                <button class="btn-generate" id="btnGenerate" onclick="generateBlueprint()">Generar Blueprint de Innovación</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="blueprintModal">
+        <div class="blueprint-card">
+            <div class="bp-header">
+                <div class="bp-title" id="outName">NOMBRE DEL PROYECTO</div>
+                <div class="bp-subtitle">Tecno Academia Manizales - Blueprint de Innovación</div>
+                <div class="stamp">LISTO PARA PITCH</div>
+            </div>
+            
+            <div class="bp-grid">
+                <div class="bp-box" style="border-left: 4px solid var(--neon-orange);">
+                    <h5>Problema a resolver (Bug)</h5>
+                    <p id="outBug">Texto del problema</p>
+                </div>
+                <div class="bp-box" style="border-left: 4px solid var(--neon-purple);">
+                    <h5>Público Objetivo</h5>
+                    <p id="outTarget">Público</p>
+                </div>
+                <div class="bp-box" style="border-left: 4px solid var(--neon-green);">
+                    <h5>Tecnología Aplicada</h5>
+                    <p id="outTech">Tecnología 1, Tecnología 2</p>
+                </div>
+                <div class="bp-box" style="border-left: 4px solid var(--neon-yellow);">
+                    <h5>Recursos Locales (Upcycling)</h5>
+                    <p id="outResource">Recursos</p>
+                </div>
+                
+                <div class="bp-box bp-full" style="border-left: 4px solid var(--neon-cyan);">
+                    <h5>Descripción del Funcionamiento (Pitch)</h5>
+                    <p id="outDesc">Texto de la descripción del proyecto.</p>
+                </div>
+
+                <div class="bp-box bp-full" style="border-left: 4px solid #ef4444;">
+                    <h5>Riesgos y Barreras Identificadas</h5>
+                    <p id="outRisks">Texto de riesgos.</p>
+                </div>
+            </div>
+            
+            <p style="text-align: center; color: var(--text-muted); font-family: var(--font-mono); font-size: 0.8rem; margin-bottom: 15px;">
+                > SISTEMA: El diseño requiere evaluación técnica en laboratorio antes de prototipado físico.
+            </p>
+            
+            <div class="btn-actions">
+                <button class="btn-print" onclick="window.print()">🖨️ Imprimir Blueprint</button>
+                <button class="btn-close-modal" onclick="document.getElementById('blueprintModal').classList.remove('active')">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const manual = document.getElementById('manualPanel');
+        const btnToggle = document.getElementById('btnToggle');
+        
+        window.onload = () => {
+            if(window.innerWidth < 800) toggleManual();
+            if(localStorage.getItem('maker_act5_project')) {
+                document.getElementById('btnLoad').style.display = 'block';
+            }
+        };
+
+        function toggleManual() {
+            if(manual.classList.contains('hidden')) {
+                manual.classList.remove('hidden');
+                btnToggle.innerText = "Ocultar Instrucciones";
+            } else {
+                manual.classList.add('hidden');
+                btnToggle.innerText = "Leer Instrucciones";
+            }
+        }
+
+        let selectedBug = "";
+        let selectedTarget = "";
+        let selectedTechs = [];
+        let selectedResources = [];
+
+        function selectBug(element, bugText) {
+            document.querySelectorAll('#bugContainer .tag-btn').forEach(t => t.classList.remove('selected'));
+            element.classList.add('selected');
+            selectedBug = bugText;
+            document.getElementById('customBug').value = "";
+            checkFormReady();
+        }
+
+        function selectTarget(element, targetText) {
+            document.querySelectorAll('#targetContainer .tag-btn').forEach(t => t.classList.remove('selected'));
+            element.classList.add('selected');
+            selectedTarget = targetText;
+            document.getElementById('customTarget').value = "";
+            checkFormReady();
+        }
+
+        function toggleTech(element, techText) {
+            element.classList.toggle('selected');
+            if(element.classList.contains('selected')) {
+                if(!selectedTechs.includes(techText)) selectedTechs.push(techText);
+            } else {
+                selectedTechs = selectedTechs.filter(t => t !== techText);
+            }
+            checkFormReady();
+        }
+
+        function toggleResource(element, resText) {
+            element.classList.toggle('selected');
+            if(element.classList.contains('selected')) {
+                if(!selectedResources.includes(resText)) selectedResources.push(resText);
+            } else {
+                selectedResources = selectedResources.filter(r => r !== resText);
+            }
+            checkFormReady();
+        }
+
+        function checkFormReady() {
+            const customBugInput = document.getElementById('customBug').value.trim();
+            const actualBug = customBugInput !== "" ? customBugInput : selectedBug;
+            
+            const customTargetInput = document.getElementById('customTarget').value.trim();
+            const actualTarget = customTargetInput !== "" ? customTargetInput : selectedTarget;
+
+            if (customBugInput !== "") { document.querySelectorAll('#bugContainer .tag-btn').forEach(t => t.classList.remove('selected')); selectedBug = ""; }
+            if (customTargetInput !== "") { document.querySelectorAll('#targetContainer .tag-btn').forEach(t => t.classList.remove('selected')); selectedTarget = ""; }
+
+            const name = document.getElementById('projectName').value.trim();
+            const desc = document.getElementById('projectDesc').value.trim();
+            const risks = document.getElementById('projectRisks').value.trim();
+            const btn = document.getElementById('btnGenerate');
+
+            if (actualBug !== "" && actualTarget !== "" && selectedTechs.length > 0 && selectedResources.length > 0 && name !== "" && desc !== "" && risks !== "") {
+                btn.classList.add('ready');
+            } else {
+                btn.classList.remove('ready');
+            }
+        }
+
+        function generateBlueprint() {
+            const finalBug = document.getElementById('customBug').value.trim() || selectedBug;
+            const finalTarget = document.getElementById('customTarget').value.trim() || selectedTarget;
+            const finalTech = selectedTechs.join(', ');
+            const finalResource = selectedResources.join(', ');
+            const finalName = document.getElementById('projectName').value.trim();
+            const finalDesc = document.getElementById('projectDesc').value.trim();
+            const finalRisks = document.getElementById('projectRisks').value.trim();
+
+            document.getElementById('outName').innerText = finalName;
+            document.getElementById('outBug').innerText = finalBug;
+            document.getElementById('outTarget').innerText = finalTarget;
+            document.getElementById('outTech').innerText = finalTech;
+            document.getElementById('outResource').innerText = finalResource;
+            document.getElementById('outDesc').innerText = finalDesc;
+            document.getElementById('outRisks').innerText = finalRisks;
+
+            // Guardar proyecto en localStorage
+            const projectData = { bug: finalBug, target: finalTarget, techs: selectedTechs, resources: selectedResources, name: finalName, desc: finalDesc, risks: finalRisks };
+            localStorage.setItem('maker_act5_project', JSON.stringify(projectData));
+            
+            let xp = parseInt(localStorage.getItem('maker_xp') || 0);
+            localStorage.setItem('maker_xp', xp + 40); 
+
+            document.getElementById('blueprintModal').classList.add('active');
+        }
+
+        function cargarProyectoGuardado() {
+            const data = JSON.parse(localStorage.getItem('maker_act5_project'));
+            if(data) {
+                document.getElementById('projectName').value = data.name;
+                document.getElementById('projectDesc').value = data.desc;
+                document.getElementById('projectRisks').value = data.risks || '';
+                
+                // Bug
+                let foundBug = false;
+                document.querySelectorAll('#bugContainer .tag-btn').forEach(t => { if(t.innerText === data.bug) { t.click(); foundBug = true; } });
+                if(!foundBug) document.getElementById('customBug').value = data.bug;
+
+                // Target
+                let foundTarget = false;
+                document.querySelectorAll('#targetContainer .tag-btn').forEach(t => { if(t.innerText === data.target) { t.click(); foundTarget = true; } });
+                if(!foundTarget) document.getElementById('customTarget').value = data.target;
+
+                // Techs
+                document.querySelectorAll('#techContainer .tag-btn').forEach(t => { 
+                    if(data.techs.includes(t.innerText.split(' ')[1]) || data.techs.some(tech => t.innerText.includes(tech))) {
+                        if(!t.classList.contains('selected')) t.click();
+                    }
+                });
+
+                // Resources
+                document.querySelectorAll('#resourceContainer .tag-btn').forEach(t => { 
+                    if(data.resources.some(r => t.innerText.includes(r))) {
+                        if(!t.classList.contains('selected')) t.click();
+                    }
+                });
+
+                checkFormReady();
+            }
+        }
+    </script>
+</body>
+</html>

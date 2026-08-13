@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Actividad 3: La Bitácora del Maker</title>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --bg-panel: #1e293b;
+            --bg-block: #334155;
+            --neon-green: #4ade80;
+            --neon-blue: #38bdf8;
+            --neon-purple: #c084fc;
+            --neon-pink: #f472b6;
+            --neon-yellow: #facc15;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --font-main: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            --font-mono: 'Courier New', Courier, monospace;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 10px;
+        }
+        @media (min-width: 768px) { body { padding: 20px; } }
+
+        .dashboard {
+            width: 100%;
+            max-width: 900px;
+            background-color: var(--bg-panel);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            border: 2px solid #475569;
+            max-height: 95vh;
+        }
+
+        .header {
+            background: linear-gradient(90deg, #1e1b4b, #312e81);
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            border-bottom: 3px solid var(--neon-blue);
+            flex-shrink: 0;
+        }
+
+        .user-profile { display: flex; align-items: center; gap: 15px; flex-wrap: wrap; }
+        .avatar { width: 50px; height: 50px; background-color: var(--bg-block); border: 2px solid var(--neon-green); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; transform: rotate(-5deg); }
+        .user-info h1 { font-size: 1.2rem; margin-bottom: 5px; color: var(--neon-blue); }
+        
+        .level-bar { width: 150px; height: 10px; background-color: var(--bg-dark); border-radius: 5px; overflow: hidden; position: relative; }
+        .level-fill { height: 100%; background-color: var(--neon-green); width: 0%; transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+
+        .btn-back { background-color: rgba(56, 189, 248, 0.2); color: var(--neon-blue); text-decoration: none; padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: bold; transition: background 0.2s; border: 1px solid var(--neon-blue); }
+        .btn-back:hover { background-color: rgba(56, 189, 248, 0.4); }
+
+        .blocks-grid {
+            padding: 20px;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+            overflow-y: auto;
+        }
+        @media (min-width: 768px) {
+            .blocks-grid { grid-template-columns: 1fr 1fr; }
+            .block-full { grid-column: span 2; }
+        }
+
+        .block { background-color: var(--bg-block); border-radius: 16px; padding: 20px; position: relative; transition: transform 0.2s, box-shadow 0.2s; border: 2px solid transparent; }
+        .block:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.3); }
+        .block-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .block-title { font-size: 1.1rem; font-weight: bold; display: flex; align-items: center; gap: 10px; }
+
+        .btn-info { background-color: var(--bg-dark); color: var(--neon-blue); border: 1px solid var(--neon-blue); width: 28px; height: 28px; border-radius: 50%; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: all 0.2s; }
+        .btn-info:hover { background-color: var(--neon-blue); color: var(--bg-dark); transform: scale(1.1); }
+
+        .tooltip { position: absolute; top: 60px; right: 20px; background-color: var(--neon-blue); color: var(--bg-dark); padding: 12px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; width: 250px; z-index: 10; display: none; box-shadow: 0 4px 15px rgba(56, 189, 248, 0.4); animation: fadeIn 0.2s; }
+        .tooltip::before { content: ''; position: absolute; top: -6px; right: 10px; border-width: 0 6px 6px 6px; border-style: solid; border-color: transparent transparent var(--neon-blue) transparent; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .battery-container { display: flex; gap: 5px; height: 40px; background: var(--bg-dark); padding: 5px; border-radius: 8px; cursor: pointer; }
+        .battery-cell { flex: 1; background-color: var(--bg-block); border-radius: 4px; transition: background-color 0.2s; }
+        .battery-cell.active-low { background-color: var(--neon-pink); box-shadow: 0 0 10px var(--neon-pink); }
+        .battery-cell.active-med { background-color: var(--neon-yellow); box-shadow: 0 0 10px var(--neon-yellow); }
+        .battery-cell.active-high { background-color: var(--neon-green); box-shadow: 0 0 10px var(--neon-green); }
+
+        .hardware-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .btn-hardware { background-color: var(--bg-dark); color: var(--text-muted); border: 2px solid transparent; padding: 12px; border-radius: 10px; font-weight: bold; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 8px; justify-content: center; }
+        .btn-hardware.selected { background-color: rgba(192, 132, 252, 0.1); border-color: var(--neon-purple); color: var(--neon-purple); box-shadow: 0 0 10px rgba(192, 132, 252, 0.3); }
+
+        .textarea-cyber { width: 100%; background-color: var(--bg-dark); border: 2px solid transparent; color: var(--text-main); padding: 15px; border-radius: 12px; resize: none; height: 100px; font-family: inherit; font-size: 0.95rem; outline: none; transition: border-color 0.2s; }
+        .textarea-cyber:focus { border-color: var(--neon-blue); }
+
+        .footer-action { padding: 20px; background-color: rgba(0,0,0,0.2); border-top: 1px solid var(--bg-block); display: flex; justify-content: space-between; flex-shrink: 0; flex-wrap: wrap; gap: 10px; }
+        .btn-sync, .btn-history { border: none; padding: 15px 20px; border-radius: 12px; font-size: 1.1rem; font-weight: 900; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; transition: all 0.2s; text-transform: uppercase; letter-spacing: 1px; flex: 1; min-width: 200px; }
+        .btn-sync { background-color: var(--neon-green); color: var(--bg-dark); }
+        .btn-history { background-color: var(--neon-blue); color: var(--bg-dark); }
+        
+        .btn-sync:hover { transform: scale(1.02); box-shadow: 0 0 20px rgba(74, 222, 128, 0.4); }
+        .btn-history:hover { transform: scale(1.02); box-shadow: 0 0 20px rgba(56, 189, 248, 0.4); }
+        .btn-sync:active, .btn-history:active { transform: scale(0.98); }
+
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.95); display: flex; align-items: center; justify-content: center; z-index: 1000; opacity: 0; pointer-events: none; transition: opacity 0.3s; backdrop-filter: blur(5px); padding: 20px; }
+        .modal-overlay.active { opacity: 1; pointer-events: all; }
+        
+        .modal-content { background: var(--bg-panel); padding: 30px; border-radius: 20px; text-align: center; border: 2px solid var(--neon-green); transform: scale(0.8); transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); max-width: 350px; width: 100%; }
+        .modal-overlay.active .modal-content { transform: scale(1); }
+        
+        .history-content { background: var(--bg-panel); padding: 30px; border-radius: 16px; border: 2px solid var(--neon-blue); width: 100%; max-width: 700px; max-height: 90vh; display: flex; flex-direction: column; text-align: left; transform: scale(0.8); transition: transform 0.3s; }
+        .modal-overlay.active .history-content { transform: scale(1); }
+        
+        .xp-text { color: var(--neon-green); font-size: 1.5rem; font-weight: bold; margin: 15px 0; }
+        .btn-close-modal { background: var(--bg-block); color: var(--text-main); border: none; padding: 10px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 15px; width: 100%; }
+        
+        .history-list { flex-grow: 1; overflow-y: auto; margin-top: 20px; display: flex; flex-direction: column; gap: 15px; padding-right: 10px; }
+        .history-card { background: rgba(0,0,0,0.3); border: 1px solid #475569; padding: 15px; border-radius: 10px; }
+        .hc-date { color: var(--neon-yellow); font-weight: bold; font-family: var(--font-mono); margin-bottom: 5px; font-size: 0.9rem; border-bottom: 1px solid #475569; padding-bottom: 5px;}
+        .hc-row { display: flex; margin-bottom: 5px; font-size: 0.9rem; }
+        .hc-row strong { width: 90px; color: var(--neon-blue); }
+        
+        .btn-print { background: var(--neon-purple); color: #000; font-weight: bold; border: none; padding: 10px; border-radius: 8px; cursor: pointer; width: 100%; margin-top: 15px; font-size: 1rem; }
+        .btn-print:hover { background: #fff; }
+
+        @media print {
+            body { background: #fff; color: #000; display: block; padding: 0; margin: 0; }
+            .dashboard, .btn-print, .btn-close-modal { display: none !important; }
+            
+            #historyModal { display: block !important; position: relative; background: transparent; opacity: 1; pointer-events: all; padding: 0; }
+            .history-content { border: none; box-shadow: none; max-width: 100%; max-height: none; background: #fff; padding: 20px; transform: none; }
+            .history-content h2 { color: #000 !important; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 20px; }
+            
+            .history-list { overflow: visible; display: block; }
+            .history-card { background: transparent; border: 1px solid #ccc; break-inside: avoid; margin-bottom: 15px; padding: 15px; }
+            .hc-date { color: #000; border-bottom: 1px solid #ccc; font-size: 1.1rem; margin-bottom: 10px;}
+            .hc-row strong { color: #333; }
+            * { color: #000 !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <header class="header">
+            <div class="user-profile">
+                <div class="avatar">👾</div>
+                <div class="user-info">
+                    <h1>Maker_01</h1>
+                    <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 3px;">
+                        <span>Nivel Global</span>
+                        <span id="xpText">0 XP</span>
+                    </div>
+                    <div class="level-bar">
+                        <div class="level-fill" id="levelFill"></div>
+                    </div>
+                </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <div style="background: rgba(0,0,0,0.3); padding: 8px 15px; border-radius: 10px; border: 1px solid #475569; font-weight: bold; font-size: 0.9rem;">
+                    🔥 Racha: <span id="rachaDias" style="color: var(--neon-yellow);">0 días</span>
+                </div>
+                <a href="index.html" class="btn-back">⬅️ Menú</a>
+            </div>
+        </header>
+
+        <main class="blocks-grid">
+            <div class="block" style="border-color: rgba(56, 189, 248, 0.3);">
+                <div class="block-header">
+                    <div class="block-title" style="color: var(--neon-blue);">🔋 Energía del Sistema</div>
+                    <button class="btn-info" onclick="toggleTooltip('tt-bateria')">?</button>
+                    <div class="tooltip" id="tt-bateria">Reconocer tu nivel de energía te ayuda a no exigirte demasiado. Si tu batería está baja, es normal estar menos productivo.</div>
+                </div>
+                <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 10px;">Toca los bloques para indicar tu % de batería hoy:</p>
+                <div class="battery-container" id="batteryContainer">
+                    <div class="battery-cell" data-val="1"></div>
+                    <div class="battery-cell" data-val="2"></div>
+                    <div class="battery-cell" data-val="3"></div>
+                    <div class="battery-cell" data-val="4"></div>
+                    <div class="battery-cell" data-val="5"></div>
+                </div>
+                <div style="text-align: center; margin-top: 10px; font-weight: bold; color: var(--neon-blue);" id="batteryText">0%</div>
+            </div>
+
+            <div class="block" style="border-color: rgba(192, 132, 252, 0.3);">
+                <div class="block-header">
+                    <div class="block-title" style="color: var(--neon-purple);">🦾 Escaneo de Hardware</div>
+                    <button class="btn-info" onclick="toggleTooltip('tt-hardware')">?</button>
+                    <div class="tooltip" id="tt-hardware">El cerebro y el cuerpo están conectados. El estrés y el miedo (como el de un sismo) suelen guardarse como tensión.</div>
+                </div>
+                <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 10px;">¿Qué parte de tu cuerpo reporta tensión o molestias?</p>
+                <div class="hardware-grid">
+                    <button class="btn-hardware" onclick="toggleHardware(this)">🧠 Cabeza</button>
+                    <button class="btn-hardware" onclick="toggleHardware(this)">🫁 Pecho</button>
+                    <button class="btn-hardware" onclick="toggleHardware(this)">🫂 Espalda</button>
+                    <button class="btn-hardware" onclick="toggleHardware(this)">🫘 Estómago</button>
+                </div>
+            </div>
+
+            <div class="block block-full" style="border-color: rgba(74, 222, 128, 0.3);">
+                <div class="block-header">
+                    <div class="block-title" style="color: var(--neon-green);">💾 Vaciar Memoria Caché</div>
+                    <button class="btn-info" onclick="toggleTooltip('tt-cache')">?</button>
+                    <div class="tooltip" id="tt-cache">Escribir tus pensamientos negativos ayuda a "sacarlos" de la memoria RAM, dándote más espacio para pensar con claridad.</div>
+                </div>
+                <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 10px;">¿Hubo algún susto o pensamiento rumiante? Escríbelo para borrarlo del sistema.</p>
+                <textarea class="textarea-cyber" id="cacheInput" placeholder="Ej: Me asusté ayer con el ruido de un camión..."></textarea>
+            </div>
+        </main>
+
+        <footer class="footer-action">
+            <button class="btn-history" onclick="abrirHistorial()">
+                <span>📄</span> Ver Historial
+            </button>
+            <button class="btn-sync" onclick="sincronizarDatos()">
+                <span style="font-size: 1.4rem;">🔄</span> Sincronizar
+            </button>
+        </footer>
+    </div>
+
+    <!-- MODAL DE ÉXITO -->
+    <div class="modal-overlay" id="successModal">
+        <div class="modal-content">
+            <div style="font-size: 4rem; margin-bottom: 10px;">🚀</div>
+            <h2 style="color: var(--text-main);">¡Datos Sincronizados!</h2>
+            <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 10px;">Tu sistema está listo para el aprendizaje técnico de hoy.</p>
+            <div class="xp-text">+20 XP Obtenidos</div>
+            <button class="btn-close-modal" onclick="cerrarModal()">Aceptar</button>
+        </div>
+    </div>
+
+    <!-- MODAL DE HISTORIAL -->
+    <div class="modal-overlay" id="historyModal">
+        <div class="history-content">
+            <h2 style="color: var(--neon-blue); font-family: var(--font-mono);">📄 Historial de Bitácora</h2>
+            <p style="color: var(--text-muted); font-size: 0.9rem;">Registro de tus reportes diarios.</p>
+            
+            <div class="history-list" id="historyList">
+                <!-- Se llenará con JS -->
+            </div>
+            
+            <div style="display:flex; gap:10px;">
+                <button class="btn-print" onclick="window.print()">🖨️ Exportar / Imprimir a PDF</button>
+                <button class="btn-close-modal" onclick="cerrarHistorial()">Volver</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let bateriaActual = 0;
+        let partesHardware = [];
+        let xpActual = 0;
+        let racha = 0;
+
+        window.onload = () => {
+            const savedXP = localStorage.getItem('maker_xp');
+            const savedRacha = localStorage.getItem('maker_racha');
+            if(savedXP) { xpActual = parseInt(savedXP); }
+            if(savedRacha) { racha = parseInt(savedRacha); }
+            actualizarXPUI();
+        };
+
+        const cells = document.querySelectorAll('.battery-cell');
+        const batText = document.getElementById('batteryText');
+
+        cells.forEach(cell => {
+            cell.addEventListener('click', function() {
+                const val = parseInt(this.getAttribute('data-val'));
+                bateriaActual = val;
+                cells.forEach(c => c.className = 'battery-cell');
+                for(let i=0; i<val; i++) {
+                    if(val <= 2) cells[i].classList.add('active-low');
+                    else if(val <= 4) cells[i].classList.add('active-med');
+                    else cells[i].classList.add('active-high');
+                }
+                batText.innerText = (val * 20) + "%";
+                batText.style.color = val <= 2 ? 'var(--neon-pink)' : (val <= 4 ? 'var(--neon-yellow)' : 'var(--neon-green)');
+            });
+        });
+
+        function toggleHardware(btn) {
+            btn.classList.toggle('selected');
+            const parte = btn.innerText;
+            if(btn.classList.contains('selected')) partesHardware.push(parte);
+            else partesHardware = partesHardware.filter(p => p !== parte);
+        }
+
+        function toggleTooltip(id) {
+            const tooltips = document.querySelectorAll('.tooltip');
+            const target = document.getElementById(id);
+            tooltips.forEach(t => { if(t.id !== id) t.style.display = 'none'; });
+            if(target.style.display === 'block') target.style.display = 'none';
+            else { target.style.display = 'block'; setTimeout(() => { target.style.display = 'none'; }, 5000); }
+        }
+
+        document.addEventListener('click', function(e) {
+            if(!e.target.classList.contains('btn-info') && !e.target.closest('.tooltip')) {
+                document.querySelectorAll('.tooltip').forEach(t => t.style.display = 'none');
+            }
+        });
+
+        function sincronizarDatos() {
+            if(bateriaActual === 0) {
+                alert("⚠️ Error de Sistema: Por favor indica tu nivel de batería antes de sincronizar.");
+                return;
+            }
+            xpActual += 20;
+            racha += 1;
+            localStorage.setItem('maker_xp', xpActual);
+            localStorage.setItem('maker_racha', racha);
+            
+            // Guardar Historial
+            const historyStr = localStorage.getItem('maker_act3_history');
+            const history = historyStr ? JSON.parse(historyStr) : [];
+            
+            const today = new Date();
+            const dateStr = today.toLocaleDateString() + " " + today.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+            
+            history.push({
+                date: dateStr,
+                battery: bateriaActual * 20,
+                hardware: partesHardware.length > 0 ? partesHardware.join(', ') : 'Ninguno',
+                cache: document.getElementById('cacheInput').value || 'Ninguno'
+            });
+            
+            localStorage.setItem('maker_act3_history', JSON.stringify(history));
+            
+            document.getElementById('successModal').classList.add('active');
+        }
+
+        function cerrarModal() {
+            document.getElementById('successModal').classList.remove('active');
+            actualizarXPUI();
+            
+            cells.forEach(c => c.className = 'battery-cell');
+            batText.innerText = "0%";
+            batText.style.color = "var(--neon-blue)";
+            bateriaActual = 0;
+            
+            document.querySelectorAll('.btn-hardware').forEach(b => b.classList.remove('selected'));
+            partesHardware = [];
+            document.getElementById('cacheInput').value = '';
+        }
+
+        function actualizarXPUI() {
+            let percentage = (xpActual / 1000) * 100;
+            if(percentage > 100) percentage = 100;
+            document.getElementById('levelFill').style.width = percentage + '%';
+            document.getElementById('xpText').innerText = xpActual + ' XP';
+            document.getElementById('rachaDias').innerText = racha + " días";
+        }
+        
+        function abrirHistorial() {
+            const historyStr = localStorage.getItem('maker_act3_history');
+            const history = historyStr ? JSON.parse(historyStr) : [];
+            const list = document.getElementById('historyList');
+            
+            list.innerHTML = '';
+            
+            if(history.length === 0) {
+                list.innerHTML = '<p style="color:var(--text-muted); text-align:center; padding: 20px;">No hay registros previos. ¡Completa tu primer reporte diario!</p>';
+            } else {
+                // Mostrar del más reciente al más antiguo
+                history.reverse().forEach(entry => {
+                    list.innerHTML += `
+                        <div class="history-card">
+                            <div class="hc-date">${entry.date}</div>
+                            <div class="hc-row"><strong>Batería:</strong> <span>${entry.battery}%</span></div>
+                            <div class="hc-row"><strong>Hardware:</strong> <span>${entry.hardware}</span></div>
+                            <div class="hc-row" style="flex-direction:column; margin-top:5px;">
+                                <strong>Memoria Caché:</strong>
+                                <span style="font-style:italic; color:var(--text-muted); margin-top:2px;">"${entry.cache}"</span>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+            
+            document.getElementById('historyModal').classList.add('active');
+        }
+        
+        function cerrarHistorial() {
+            document.getElementById('historyModal').classList.remove('active');
+        }
+    </script>
+</body>
+</html>

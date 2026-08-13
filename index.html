@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TecnoOS - Recovery Mode</title>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --bg-panel: #1e293b;
+            --bg-block: #334155;
+            --neon-green: #4ade80;
+            --neon-blue: #38bdf8;
+            --neon-purple: #c084fc;
+            --neon-yellow: #facc15;
+            --neon-orange: #fb923c;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --font-main: system-ui, -apple-system, sans-serif;
+            --font-mono: 'Courier New', Courier, monospace;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            padding: 10px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        @media (min-width: 768px) {
+            body { padding: 20px; }
+        }
+        .container {
+            width: 100%;
+            max-width: 1000px;
+            background: var(--bg-panel);
+            border-radius: 16px;
+            border: 2px solid var(--neon-blue);
+            box-shadow: 0 0 30px rgba(56, 189, 248, 0.2);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 85vh;
+        }
+        header {
+            background-color: rgba(0,0,0,0.4);
+            padding: 20px;
+            border-bottom: 2px solid var(--neon-blue);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+        }
+        .title-area h1 { font-size: 1.5rem; color: var(--neon-blue); font-family: var(--font-mono); }
+        .title-area span { color: var(--text-muted); font-size: 0.9rem; }
+        
+        .profile-area {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .avatar {
+            width: 50px;
+            height: 50px;
+            background: var(--bg-block);
+            border: 2px solid var(--neon-green);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+        .xp-bar-container {
+            width: 150px;
+        }
+        .xp-text {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: var(--text-main);
+            margin-bottom: 4px;
+            font-weight: bold;
+        }
+        .xp-bar {
+            width: 100%;
+            height: 10px;
+            background: var(--bg-dark);
+            border-radius: 5px;
+            overflow: hidden;
+        }
+        .xp-fill {
+            height: 100%;
+            background: var(--neon-green);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .grid-menu {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+            padding: 20px;
+            flex-grow: 1;
+            overflow-y: auto;
+        }
+        @media (min-width: 768px) {
+            .grid-menu { grid-template-columns: 1fr 1fr; }
+        }
+        @media (min-width: 1024px) {
+            .grid-menu { grid-template-columns: 1fr 1fr 1fr; }
+        }
+
+        .card {
+            background: var(--bg-block);
+            border: 1px solid var(--text-muted);
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            transition: all 0.2s;
+            text-decoration: none;
+            color: var(--text-main);
+            position: relative;
+            overflow: hidden;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+            border-color: var(--neon-blue);
+        }
+        
+        .card.act-1:hover { border-color: var(--neon-yellow); box-shadow: 0 5px 15px rgba(250, 204, 21, 0.2); }
+        .card.act-2:hover { border-color: var(--neon-purple); box-shadow: 0 5px 15px rgba(192, 132, 252, 0.2); }
+        .card.act-3:hover { border-color: var(--neon-green); box-shadow: 0 5px 15px rgba(74, 222, 128, 0.2); }
+        .card.act-4:hover { border-color: var(--neon-orange); box-shadow: 0 5px 15px rgba(251, 146, 60, 0.2); }
+        .card.act-5:hover { border-color: var(--neon-blue); box-shadow: 0 5px 15px rgba(56, 189, 248, 0.2); }
+
+        .card-icon {
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+        }
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+            font-family: var(--font-mono);
+        }
+        .card-desc {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            line-height: 1.4;
+            flex-grow: 1;
+            margin-bottom: 15px;
+        }
+        .btn-launch {
+            background: rgba(255,255,255,0.1);
+            color: var(--text-main);
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 0.9rem;
+            transition: background 0.2s;
+        }
+        .card:hover .btn-launch {
+            background: var(--neon-blue);
+            color: var(--bg-dark);
+        }
+        
+        .card.act-1:hover .btn-launch { background: var(--neon-yellow); }
+        .card.act-2:hover .btn-launch { background: var(--neon-purple); }
+        .card.act-3:hover .btn-launch { background: var(--neon-green); }
+        .card.act-4:hover .btn-launch { background: var(--neon-orange); }
+
+        .footer-info {
+            text-align: center;
+            padding: 15px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            background: rgba(0,0,0,0.2);
+            border-top: 1px solid var(--bg-block);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="title-area">
+                <h1>> TecnoOS_Recovery</h1>
+                <span>Sistema Operativo de Recuperación Post-Sismo</span>
+            </div>
+            <div class="profile-area">
+                <div class="avatar">👾</div>
+                <div class="xp-bar-container">
+                    <div class="xp-text">
+                        <span>Perfil Maker</span>
+                        <span id="xpDisplay">0 XP</span>
+                    </div>
+                    <div class="xp-bar">
+                        <div class="xp-fill" id="xpFill"></div>
+                    </div>
+                </div>
+            </div>
+        </header>
+        
+        <div class="grid-menu">
+            <a href="cartilla_interactiva_offline_actividad_1.html" class="card act-1">
+                <div class="card-icon">🗺️</div>
+                <div class="card-title">Mapeo de Coordenadas Seguras</div>
+                <div class="card-desc">Crea tu red de seguridad personal con personas, procesos y lugares que te dan paz.</div>
+                <div class="btn-launch">INICIAR MISIÓN</div>
+            </a>
+            
+            <a href="cartilla_interactiva_offline_actividad_2.html" class="card act-2">
+                <div class="card-icon">🛡️</div>
+                <div class="card-title">Filtro Anti-Pánico</div>
+                <div class="card-desc">Hackea el algoritmo de tus redes sociales para protegerte de la infodemia y el doomscrolling.</div>
+                <div class="btn-launch">INICIAR MISIÓN</div>
+            </a>
+            
+            <a href="la_bit_cora_del_maker_status_report_diario.html" class="card act-3">
+                <div class="card-icon">🔋</div>
+                <div class="card-title">La Bitácora del Maker</div>
+                <div class="card-desc">Chequeo diario de tu energía emocional, tensión de hardware y vaciado de caché mental.</div>
+                <div class="btn-launch">INICIAR MISIÓN</div>
+            </a>
+            
+            <a href="actividad_4_protocolo_de_conexi_n_p2p.html" class="card act-4">
+                <div class="card-icon">📡</div>
+                <div class="card-title">Protocolo Conexión P2P</div>
+                <div class="card-desc">Descubre qué puedes ofrecer y qué necesitas de tus compañeros en la red de aula.</div>
+                <div class="btn-launch">INICIAR MISIÓN</div>
+            </a>
+            
+            <a href="actividad_5_hackathon_de_soluciones_comunitarias.html" class="card act-5">
+                <div class="card-icon">🛠️</div>
+                <div class="card-title">Hackathon Soluciones</div>
+                <div class="card-desc">Diseña soluciones técnicas a los problemas que dejó el sismo en tu ciudad.</div>
+                <div class="btn-launch">INICIAR MISIÓN</div>
+            </a>
+        </div>
+        <div class="footer-info">
+            V 3.0 | Compatible 100% Offline (USB) y Dispositivos Móviles
+        </div>
+    </div>
+    
+    <script>
+        function updateXP() {
+            let xp = localStorage.getItem('maker_xp') || 0;
+            xp = parseInt(xp);
+            
+            // Limit for display purpose if desired, but we can just show XP and grow bar to max 1000
+            document.getElementById('xpDisplay').innerText = `${xp} XP`;
+            
+            let percentage = (xp / 1000) * 100;
+            if(percentage > 100) percentage = 100;
+            document.getElementById('xpFill').style.width = `${percentage}%`;
+        }
+        
+        window.addEventListener('load', updateXP);
+        window.addEventListener('storage', updateXP);
+    </script>
+</body>
+</html>

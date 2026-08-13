@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Actividad 1: Mapeo de Coordenadas Seguras</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-dark: #3730a3;
+            --primary-light: #e0e7ff;
+            --bg-body: #f0fdf4;
+            --bg-card: #ffffff;
+            --text-main: #334155;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --node-blue-bg: #eff6ff;
+            --node-blue-border: #bfdbfe;
+            --node-blue-text: #1e3a8a;
+            --node-green-bg: #f0fdf4;
+            --node-green-border: #bbf7d0;
+            --node-green-text: #065f46;
+            --node-yellow-bg: #fffbeb;
+            --node-yellow-border: #fde68a;
+            --node-yellow-text: #92400e;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 1200px;
+            height: 100vh;
+            background-color: var(--bg-card);
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        @media (min-width: 768px) {
+            .app-container {
+                height: 95vh;
+                border-radius: 16px;
+                border: 1px solid var(--border-color);
+                margin: 20px;
+            }
+        }
+
+        header {
+            background-color: var(--primary);
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .header-title { display: flex; flex-direction: column; }
+        .version { font-family: monospace; font-size: 12px; color: var(--primary-light); text-transform: uppercase; }
+        header h1 { font-size: 1.25rem; margin-top: 4px; }
+        
+        .header-actions { display: flex; gap: 10px; align-items: center; }
+        .btn-back {
+            background-color: rgba(255,255,255,0.2);
+            color: white;
+            text-decoration: none;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: bold;
+            transition: background 0.2s;
+            border: 1px solid rgba(255,255,255,0.4);
+        }
+        .btn-back:hover { background-color: rgba(255,255,255,0.3); }
+
+        .toggle-bar {
+            background-color: #f8fafc;
+            padding: 10px 20px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .btn-toggle {
+            background-color: white;
+            border: 1px solid var(--primary);
+            color: var(--primary);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+        .btn-toggle:hover { background-color: var(--primary-light); }
+
+        .instructions-panel {
+            padding: 20px;
+            background-color: #f8fafc;
+            border-bottom: 1px solid var(--border-color);
+            overflow-y: auto;
+            max-height: 250px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            transition: max-height 0.3s ease-in-out, padding 0.3s ease-in-out, opacity 0.3s ease-in-out;
+        }
+        .instructions-panel.hidden {
+            max-height: 0; padding-top: 0; padding-bottom: 0; opacity: 0; border-bottom: none; overflow: hidden;
+        }
+
+        @media (min-width: 768px) { .instructions-panel { flex-direction: row; } }
+
+        .inst-text { flex: 1; }
+        .inst-text h2 { color: var(--primary); font-size: 1.1rem; margin-bottom: 10px; }
+        .inst-text p { font-size: 0.9rem; line-height: 1.5; margin-bottom: 10px; }
+
+        .inst-steps { flex: 1; background-color: white; padding: 15px; border-radius: 12px; border: 1px solid var(--border-color); }
+        .inst-steps h3 { font-size: 1rem; margin-bottom: 10px; padding-bottom: 5px; border-bottom: 1px solid var(--border-color); }
+        .inst-steps li { font-size: 0.85rem; margin-bottom: 10px; display: flex; gap: 10px; align-items: flex-start; }
+        .step-number { background-color: var(--primary-light); color: var(--primary); font-weight: bold; border-radius: 50%; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+        .board {
+            flex-grow: 1;
+            position: relative;
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 20px 20px;
+            background-color: #f1f5f9;
+            overflow: hidden;
+        }
+
+        .nodo-central {
+            position: absolute;
+            top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background-color: #1e293b; color: white;
+            width: 80px; height: 80px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: bold; font-size: 1.5rem;
+            border: 4px solid var(--primary); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2);
+            z-index: 10; user-select: none;
+        }
+        @media (min-width: 768px) { .nodo-central { width: 100px; height: 100px; } }
+
+        .nodo {
+            position: absolute; cursor: grab; user-select: none; touch-action: none;
+            width: 120px; min-height: 80px; padding: 10px;
+            border-radius: 12px; border-width: 2px; border-style: solid;
+            display: flex; flex-direction: column;
+            box-shadow: 2px 4px 6px rgba(0,0,0,0.1);
+            transform: translate(-50%, -50%);
+            transition: box-shadow 0.2s; /* No transicionar transform porque lo actualiza physics a 60fps */
+        }
+        @media (min-width: 768px) { .nodo { width: 140px; min-height: 90px; } }
+        .nodo:active { cursor: grabbing; }
+        .nodo.dragging { box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2); z-index: 100 !important; }
+
+        .nodo-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; border-bottom: 1px solid rgba(0,0,0,0.1); padding-bottom: 5px; }
+        .nodo-type { font-size: 10px; font-weight: bold; text-transform: uppercase; opacity: 0.7; }
+        .nodo-close { background: none; border: none; font-size: 16px; color: var(--text-muted); cursor: pointer; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+        .nodo-close:hover { background-color: rgba(255,0,0,0.1); color: red; }
+        .nodo-content { font-size: 13px; font-weight: 600; text-align: center; flex-grow: 1; display: flex; align-items: center; justify-content: center; word-break: break-word; }
+
+        .n-azul { background: var(--node-blue-bg); border-color: var(--node-blue-border); color: var(--node-blue-text); }
+        .n-verde { background: var(--node-green-bg); border-color: var(--node-green-border); color: var(--node-green-text); }
+        .n-amarillo { background: var(--node-yellow-bg); border-color: var(--node-yellow-border); color: var(--node-yellow-text); }
+
+        footer { background-color: white; border-top: 1px solid var(--border-color); padding: 15px; flex-shrink: 0; z-index: 20; }
+        .controls-container { display: flex; flex-direction: column; gap: 10px; max-width: 1000px; margin: 0 auto; }
+        @media (min-width: 768px) { .controls-container { flex-direction: row; align-items: center; } }
+
+        .input-text { flex-grow: 1; padding: 12px 15px; border: 2px solid var(--border-color); border-radius: 10px; font-size: 14px; outline: none; width: 100%; }
+        .input-text:focus { border-color: var(--primary); }
+        .btn-group { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+        @media (min-width: 768px) { .btn-group { width: auto; flex-wrap: nowrap; } }
+
+        .btn-action {
+            flex: 1; padding: 10px; border-radius: 10px; border: 1px solid;
+            font-weight: bold; font-size: 12px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; gap: 5px;
+            transition: transform 0.1s, filter 0.2s; white-space: nowrap;
+        }
+        @media (min-width: 768px) { .btn-action { font-size: 13px; padding: 10px 15px; } }
+        .btn-action:active { transform: scale(0.95); }
+        .btn-action:hover { filter: brightness(0.95); }
+
+        .btn-azul { background: var(--node-blue-bg); border-color: var(--node-blue-border); color: var(--node-blue-text); }
+        .btn-verde { background: var(--node-green-bg); border-color: var(--node-green-border); color: var(--node-green-text); }
+        .btn-amarillo { background: var(--node-yellow-bg); border-color: var(--node-yellow-border); color: var(--node-yellow-text); }
+        .btn-print { background: #334155; border-color: #0f172a; color: white; }
+
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.7); display: none; align-items: center; justify-content: center; z-index: 1000; }
+        .modal-overlay.active { display: flex; }
+        .modal-content { background: white; padding: 25px; border-radius: 16px; width: 90%; max-width: 350px; text-align: center; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); }
+        .modal-content h3 { color: #1e293b; margin-bottom: 10px; font-size: 1.2rem;}
+        .modal-content p { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 20px;}
+        .btn-modal { background: var(--primary); color: white; border: none; padding: 12px; width: 100%; border-radius: 8px; font-weight: bold; cursor: pointer; }
+
+        /* Estilos para impresión */
+        @media print {
+            body { background: white; }
+            .app-container { box-shadow: none; border: none; height: auto; }
+            header, .toggle-bar, .instructions-panel, footer, .nodo-close { display: none !important; }
+            .board { background: white; height: 100vh; overflow: visible; }
+            .nodo { border: 2px solid #000; box-shadow: none; break-inside: avoid; }
+            .nodo-central { border: 4px solid #000; color: #000; background: white; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header>
+            <div class="header-title">
+                <span class="version">> Actividad 1</span>
+                <h1>Mapeo de Coordenadas Seguras</h1>
+            </div>
+            <div class="header-actions">
+                <a href="index.html" class="btn-back">⬅️ Menú Principal</a>
+            </div>
+        </header>
+
+        <div class="toggle-bar">
+            <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">¿Necesitas ayuda para empezar?</span>
+            <button id="btnToggleInst" class="btn-toggle" onclick="toggleInstrucciones()">📖 Ocultar Instrucciones</button>
+        </div>
+
+        <section id="instruccionesPanel" class="instructions-panel">
+            <div class="inst-text">
+                <h2>👋 ¡Hola! Tenemos una misión para ti</h2>
+                <p>La mente es como una red de computadoras: <strong>cuando hay una emergencia, necesitamos hacer un "backup" de las cosas que nos hacen sentir bien.</strong></p>
+                <p>Hoy vamos a programar tu propia <strong>Red de Seguridad</strong>. Así, cuando sientas ansiedad, sabrás a dónde conectar tu sistema para recargar energía.</p>
+            </div>
+            <div class="inst-steps">
+                <h3>🛠️ ¿Cómo usar esta herramienta?</h3>
+                <ul>
+                    <li><span class="step-number">1</span> <span><strong>Piensa:</strong> ¿Qué te da paz, te relaja o te hace sentir a salvo?</span></li>
+                    <li><span class="step-number">2</span> <span><strong>Escribe:</strong> Usa la barra de abajo para escribir tu idea.</span></li>
+                    <li><span class="step-number">3</span> <span><strong>Crea:</strong> Presiona un botón para crear tu nodo (Persona, Proceso o Lugar).</span></li>
+                    <li><span class="step-number">4</span> <span><strong>Organiza:</strong> Arrastra tus tarjetas por el tablero. Tu progreso se guardará automáticamente.</span></li>
+                </ul>
+            </div>
+        </section>
+
+        <main class="board" id="tablero">
+            <svg id="physics-lines" style="position: absolute; top:0; left:0; width:100%; height:100%; pointer-events: none; z-index: 1;"></svg>
+            <div class="nodo-central" id="nodoYO" style="z-index: 2;">YO</div>
+        </main>
+
+        <footer>
+            <div class="controls-container">
+                <input type="text" id="inputText" class="input-text" placeholder="Ej: Mi mascota, Escuchar música, Mi cuarto...">
+                <div class="btn-group">
+                    <button onclick="crearNodo('azul')" class="btn-action btn-azul" title="Personas que me dan seguridad">👥 Conexión</button>
+                    <button onclick="crearNodo('verde')" class="btn-action btn-verde" title="Actividades que me calman">⚙️ Proceso</button>
+                    <button onclick="crearNodo('amarillo')" class="btn-action btn-amarillo" title="Lugares donde estoy a salvo">🏠 Lugar</button>
+                    <button onclick="window.print()" class="btn-action btn-print" title="Imprimir Mapa">🖨️ Imprimir</button>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <div id="msgBox" class="modal-overlay">
+        <div class="modal-content">
+            <div style="font-size: 3rem; margin-bottom: 10px;">👾</div>
+            <h3>¡Ups! Faltan datos</h3>
+            <p>Parece que olvidaste escribir. Cuéntanos qué te hace sentir seguro antes de crear el nodo.</p>
+            <button onclick="cerrarMensaje()" class="btn-modal">Intentar de nuevo</button>
+        </div>
+    </div>
+
+    <script>
+        const tablero = document.getElementById('tablero');
+        const inputElement = document.getElementById('inputText');
+        const msgBox = document.getElementById('msgBox');
+        let nodosFisicos = []; // Array de entidades físicas
+        let physicsRunning = false;
+
+        window.onload = function() {
+            if (window.innerWidth < 768) toggleInstrucciones();
+            cargarNodos();
+            iniciarFisicas();
+        };
+
+        function toggleInstrucciones() {
+            const panel = document.getElementById('instruccionesPanel');
+            const btn = document.getElementById('btnToggleInst');
+            if (panel.classList.contains('hidden')) {
+                panel.classList.remove('hidden');
+                btn.innerHTML = '📖 Ocultar Instrucciones';
+            } else {
+                panel.classList.add('hidden');
+                btn.innerHTML = '📖 Mostrar Instrucciones';
+            }
+        }
+
+        inputElement.addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') { e.preventDefault(); crearNodo('azul'); }
+        });
+
+        function mostrarMensaje() { msgBox.classList.add('active'); }
+        function cerrarMensaje() { msgBox.classList.remove('active'); inputElement.focus(); }
+
+        function crearNodo(tipo, restaurado = false, datosRestaurados = null) {
+            let texto = "";
+            let id = Date.now().toString() + Math.floor(Math.random()*1000);
+            let x, y, rotacion;
+            
+            const rect = tablero.getBoundingClientRect();
+            const cx = rect.width / 2;
+            const cy = rect.height / 2;
+
+            if(restaurado) {
+                texto = datosRestaurados.texto;
+                tipo = datosRestaurados.tipo;
+                id = datosRestaurados.id;
+                x = datosRestaurados.x;
+                y = datosRestaurados.y;
+                rotacion = datosRestaurados.rotacion;
+            } else {
+                texto = inputElement.value.trim();
+                if (texto === "") { mostrarMensaje(); return; }
+                // Spawnear en órbita aleatoria
+                const ang = Math.random() * Math.PI * 2;
+                const radius = 100;
+                x = cx + Math.cos(ang) * radius;
+                y = cy + Math.sin(ang) * radius;
+                rotacion = (Math.random() - 0.5) * 12;
+            }
+
+            let claseColor, icono, etiqueta;
+            if (tipo === 'azul') { claseColor = 'n-azul'; icono = '👥'; etiqueta = 'Conexión'; }
+            else if (tipo === 'verde') { claseColor = 'n-verde'; icono = '⚙️'; etiqueta = 'Proceso'; }
+            else { claseColor = 'n-amarillo'; icono = '🏠'; etiqueta = 'Lugar'; }
+
+            const nodoEl = document.createElement('div');
+            nodoEl.className = `nodo ${claseColor}`;
+            nodoEl.innerHTML = `
+                <div class="nodo-header">
+                    <span class="nodo-type">${icono} ${etiqueta}</span>
+                    <button class="nodo-close" title="Borrar nodo" aria-label="Borrar nodo">&times;</button>
+                </div>
+                <div class="nodo-content">${texto}</div>
+            `;
+
+            tablero.appendChild(nodoEl);
+            
+            // Entidad física
+            const nodoObj = {
+                id: id,
+                el: nodoEl,
+                tipo: tipo,
+                texto: texto,
+                x: x,
+                y: y,
+                vx: 0,
+                vy: 0,
+                rotacion: rotacion,
+                isDragging: false
+            };
+            
+            nodosFisicos.push(nodoObj);
+
+            nodoEl.querySelector('.nodo-close').addEventListener('click', (e) => {
+                e.stopPropagation();
+                nodoEl.remove();
+                nodosFisicos = nodosFisicos.filter(n => n.id !== id);
+                guardarNodos();
+            });
+
+            hacerArrastrable(nodoObj);
+            
+            if(!restaurado) {
+                inputElement.value = '';
+                if(window.innerWidth > 768) inputElement.focus(); else inputElement.blur();
+                darRecompensa();
+                guardarNodos();
+            }
+        }
+
+        function hacerArrastrable(nodoObj) {
+            let el = nodoObj.el;
+            let lastX = 0, lastY = 0;
+            
+            el.addEventListener('pointerdown', (e) => {
+                if(e.target.tagName.toLowerCase() === 'button') return;
+                e.preventDefault();
+                
+                nodoObj.isDragging = true;
+                nodoObj.vx = 0;
+                nodoObj.vy = 0;
+                
+                el.setPointerCapture(e.pointerId);
+                el.classList.add('dragging');
+                
+                lastX = e.clientX;
+                lastY = e.clientY;
+            });
+
+            el.addEventListener('pointermove', (e) => {
+                if (!nodoObj.isDragging) return;
+                e.preventDefault();
+                
+                let dx = e.clientX - lastX;
+                let dy = e.clientY - lastY;
+                
+                nodoObj.x += dx;
+                nodoObj.y += dy;
+                
+                // Inercia al soltar
+                nodoObj.vx = dx * 0.8;
+                nodoObj.vy = dy * 0.8;
+                
+                lastX = e.clientX;
+                lastY = e.clientY;
+            });
+
+            el.addEventListener('pointerup', (e) => {
+                if (!nodoObj.isDragging) return;
+                e.preventDefault();
+                
+                nodoObj.isDragging = false;
+                el.releasePointerCapture(e.pointerId);
+                el.classList.remove('dragging');
+                
+                guardarNodos();
+            });
+            
+            // Cancelar en caso de que salga de la pantalla
+            el.addEventListener('pointercancel', (e) => {
+                if (!nodoObj.isDragging) return;
+                nodoObj.isDragging = false;
+                el.releasePointerCapture(e.pointerId);
+                el.classList.remove('dragging');
+            });
+        }
+
+        // MOTOR FÍSICO ANTIGRAVITY (Game Loop)
+        function iniciarFisicas() {
+            if (physicsRunning) return;
+            physicsRunning = true;
+            
+            const svg = document.getElementById('physics-lines');
+            
+            function loop() {
+                requestAnimationFrame(loop);
+                
+                const rect = tablero.getBoundingClientRect();
+                const cx = rect.width / 2;
+                const cy = rect.height / 2;
+                
+                const SPRING_K = 0.005; 
+                const DAMPING = 0.88; 
+                const REPULSION = 2500; 
+                const IDEAL_DIST = Math.min(rect.width, rect.height) * 0.35;
+                
+                let lineas = '';
+
+                nodosFisicos.forEach((nodo, i) => {
+                    if (!nodo.isDragging) {
+                        // 1. Resorte hacia la órbita del centro
+                        let dx = cx - nodo.x;
+                        let dy = cy - nodo.y;
+                        let dist = Math.sqrt(dx*dx + dy*dy) || 1;
+                        let force = (dist - IDEAL_DIST) * SPRING_K;
+                        
+                        let fx = (dx / dist) * force;
+                        let fy = (dy / dist) * force;
+                        
+                        // 2. Repulsión entre nodos (anti-colisión)
+                        nodosFisicos.forEach((other, j) => {
+                            if (i !== j) {
+                                let ox = nodo.x - other.x;
+                                let oy = nodo.y - other.y;
+                                let odist = Math.sqrt(ox*ox + oy*oy) || 1;
+                                if (odist < 160) {
+                                    let rep = REPULSION / (odist * odist);
+                                    fx += (ox / odist) * rep;
+                                    fy += (oy / odist) * rep;
+                                }
+                            }
+                        });
+                        
+                        // Gravedad suave al centro si se aleja mucho
+                        if (dist > IDEAL_DIST * 1.5) {
+                            fx += dx * 0.0005;
+                            fy += dy * 0.0005;
+                        }
+
+                        nodo.vx += fx;
+                        nodo.vy += fy;
+                        nodo.vx *= DAMPING;
+                        nodo.vy *= DAMPING;
+                        
+                        let padding = 70;
+                        if (nodo.x + nodo.vx < padding) { nodo.vx *= -0.5; nodo.x = padding; }
+                        if (nodo.x + nodo.vx > rect.width - padding) { nodo.vx *= -0.5; nodo.x = rect.width - padding; }
+                        if (nodo.y + nodo.vy < padding) { nodo.vy *= -0.5; nodo.y = padding; }
+                        if (nodo.y + nodo.vy > rect.height - padding) { nodo.vy *= -0.5; nodo.y = rect.height - padding; }
+                        
+                        nodo.x += nodo.vx;
+                        nodo.y += nodo.vy;
+                    }
+
+                    // Render (Actualizar DOM)
+                    let transf = `translate(-50%, -50%) rotate(${nodo.isDragging ? 0 : nodo.rotacion}deg) scale(${nodo.isDragging ? 1.05 : 1})`;
+                    nodo.el.style.transform = transf;
+                    nodo.el.style.left = `${nodo.x}px`;
+                    nodo.el.style.top = `${nodo.y}px`;
+                    
+                    // Línea de red
+                    let colorLine = 'rgba(100, 116, 139, 0.4)'; // text-muted
+                    if (nodo.tipo === 'azul') colorLine = 'rgba(79, 70, 229, 0.5)'; // primary
+                    else if (nodo.tipo === 'verde') colorLine = 'rgba(16, 185, 129, 0.5)'; // emerald
+                    else if (nodo.tipo === 'amarillo') colorLine = 'rgba(245, 158, 11, 0.5)'; // amber
+
+                    lineas += `<line x1="${cx}" y1="${cy}" x2="${nodo.x}" y2="${nodo.y}" stroke="${colorLine}" stroke-width="2" stroke-dasharray="6" />`;
+                });
+                
+                svg.innerHTML = lineas;
+            }
+            
+            loop(); // Iniciar animación
+        }
+
+        function guardarNodos() {
+            const data = nodosFisicos.map(n => ({
+                id: n.id,
+                tipo: n.tipo,
+                texto: n.texto,
+                x: n.x,
+                y: n.y,
+                rotacion: n.rotacion
+            }));
+            localStorage.setItem('maker_act1_nodes', JSON.stringify(data));
+        }
+
+        function cargarNodos() {
+            const data = JSON.parse(localStorage.getItem('maker_act1_nodes') || '[]');
+            data.forEach(n => crearNodo(n.tipo, true, n));
+        }
+
+        function darRecompensa() {
+            let xp = parseInt(localStorage.getItem('maker_xp') || 0);
+            localStorage.setItem('maker_xp', xp + 10);
+        }
+    </script>
+</body>
+</html>
