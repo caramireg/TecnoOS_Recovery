@@ -27,6 +27,8 @@
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
 
+        html, body { height: 100%; margin: 0; padding: 0; }
+        
         body {
             font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             background-color: var(--bg-body);
@@ -34,14 +36,16 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            height: 100vh;
+            height: 100dvh; /* Soporte moderno para evitar bug de la barra de navegación móvil */
+            min-height: 100vh;
             overflow: hidden;
         }
 
         .app-container {
             width: 100%;
             max-width: 1200px;
-            height: 100vh;
+            height: 100%; /* Ajuste seguro para móviles */
+            max-height: 100dvh;
             background-color: var(--bg-card);
             display: flex;
             flex-direction: column;
