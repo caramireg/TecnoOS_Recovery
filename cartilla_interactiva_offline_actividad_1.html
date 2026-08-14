@@ -152,13 +152,13 @@
 
         .nodo-central {
             position: absolute;
-            top: 50%; left: 50%; transform: translate(-50%, -50%);
+            transform: translate(-50%, -50%); /* top y left se calculan en JS para que coincidan con las líneas en la impresión */
             background-color: #1e293b; color: white;
             width: 80px; height: 80px; border-radius: 50%;
             display: flex; align-items: center; justify-content: center;
             font-weight: bold; font-size: 1.5rem;
             border: 4px solid var(--primary); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2);
-            z-index: 10; user-select: none;
+            z-index: 10; user-select: none; cursor: pointer;
         }
         @media (min-width: 768px) { .nodo-central { width: 100px; height: 100px; } }
 
@@ -176,10 +176,19 @@
         .nodo.dragging { box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2); z-index: 100 !important; }
 
         .nodo-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; border-bottom: 1px solid rgba(0,0,0,0.1); padding-bottom: 5px; }
-        .nodo-type { font-size: 10px; font-weight: bold; text-transform: uppercase; opacity: 0.7; }
-        .nodo-close { background: none; border: none; font-size: 16px; color: var(--text-muted); cursor: pointer; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
-        .nodo-close:hover { background-color: rgba(255,0,0,0.1); color: red; }
-        .nodo-content { font-size: 13px; font-weight: 600; text-align: center; flex-grow: 1; display: flex; align-items: center; justify-content: center; word-break: break-word; }
+        .nodo-type { font-size: 10px; font-weight: bold; text-transform: uppercase; opacity: 0.7; pointer-events: none; }
+        .nodo-actions { display: flex; gap: 5px; }
+        .nodo-btn { background: none; border: none; font-size: 14px; cursor: pointer; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background-color: rgba(255,255,255,0.5); transition: background 0.2s;}
+        .nodo-btn:hover { background-color: rgba(255,255,255,0.9); }
+        .nodo-btn.close:hover { color: red; }
+        
+        .board.connecting-mode { cursor: crosshair; }
+        .board.connecting-mode .nodo { animation: pulse-border 1.5s infinite; }
+        .nodo.source-node { border-color: var(--primary) !important; box-shadow: 0 0 15px var(--primary) !important; z-index: 105 !important; animation: none !important;}
+        
+        @keyframes pulse-border { 0% { box-shadow: 0 0 0 0 rgba(100,116,139, 0.4); } 70% { box-shadow: 0 0 0 6px rgba(100,116,139, 0); } 100% { box-shadow: 0 0 0 0 rgba(100,116,139, 0); } }
+
+        .nodo-content { font-size: 13px; font-weight: 600; text-align: center; flex-grow: 1; display: flex; align-items: center; justify-content: center; word-break: break-word; pointer-events: none; }
 
         .n-azul { background: var(--node-blue-bg); border-color: var(--node-blue-border); color: var(--node-blue-text); }
         .n-verde { background: var(--node-green-bg); border-color: var(--node-green-border); color: var(--node-green-text); }
@@ -255,15 +264,16 @@
                 <ul>
                     <li><span class="step-number">1</span> <span><strong>Piensa:</strong> ¿Qué te da paz, te relaja o te hace sentir a salvo?</span></li>
                     <li><span class="step-number">2</span> <span><strong>Escribe:</strong> Usa la barra de abajo para escribir tu idea.</span></li>
-                    <li><span class="step-number">3</span> <span><strong>Crea:</strong> Presiona un botón para crear tu nodo (Persona, Proceso o Lugar).</span></li>
+                    <li><span class="step-number">3</span> <span><strong>Crea:</strong> Presiona un botón para crear tu tarjeta (Conexión, Proceso o Lugar).</span></li>
                     <li><span class="step-number">4</span> <span><strong>Organiza:</strong> Arrastra tus tarjetas por el tablero. Tu progreso se guardará automáticamente.</span></li>
+                    <li><span class="step-number">5</span> <span><strong>Conecta:</strong> Toca el botón 🔗 de una tarjeta y luego toca otra tarjeta (o el "YO" central) para unirlas y formar tu red.</span></li>
                 </ul>
             </div>
         </section>
 
         <main class="board" id="tablero">
             <svg id="physics-lines" style="position: absolute; top:0; left:0; width:100%; height:100%; pointer-events: none; z-index: 1;"></svg>
-            <div class="nodo-central" id="nodoYO" style="z-index: 2;">YO</div>
+            <div class="nodo-central" id="nodoYO" style="z-index: 2; cursor: pointer;">YO</div>
         </main>
 
         <footer>
@@ -293,7 +303,9 @@
         const inputElement = document.getElementById('inputText');
         const msgBox = document.getElementById('msgBox');
         let nodosFisicos = []; // Array de entidades físicas
+        let enlacesFisicos = []; // Array de conexiones {source, target}
         let physicsRunning = false;
+        let nodoConectando = null; // Para la UI de conexión explícita
 
         window.onload = function() {
             if (window.innerWidth < 768) toggleInstrucciones();
@@ -357,7 +369,10 @@
             nodoEl.innerHTML = `
                 <div class="nodo-header">
                     <span class="nodo-type">${icono} ${etiqueta}</span>
-                    <button class="nodo-close" title="Borrar nodo" aria-label="Borrar nodo">&times;</button>
+                    <div class="nodo-actions">
+                        <button class="nodo-btn link" title="Conectar con otro nodo">🔗</button>
+                        <button class="nodo-btn close" title="Borrar nodo">&times;</button>
+                    </div>
                 </div>
                 <div class="nodo-content">${texto}</div>
             `;
@@ -380,11 +395,27 @@
             
             nodosFisicos.push(nodoObj);
 
-            nodoEl.querySelector('.nodo-close').addEventListener('click', (e) => {
+            nodoEl.querySelector('.close').addEventListener('click', (e) => {
                 e.stopPropagation();
+                if(nodoConectando && nodoConectando.id === id) cancelarConexion();
                 nodoEl.remove();
                 nodosFisicos = nodosFisicos.filter(n => n.id !== id);
+                enlacesFisicos = enlacesFisicos.filter(l => l.source !== id && l.target !== id);
                 guardarNodos();
+            });
+
+            nodoEl.querySelector('.link').addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (nodoConectando) {
+                    if (nodoConectando.id === id) {
+                        cancelarConexion(); // Si se clickea el mismo, cancelar
+                    } else {
+                        // Completar conexión
+                        efectuarConexion(nodoConectando.id, id);
+                    }
+                } else {
+                    iniciarConexion(nodoObj);
+                }
             });
 
             hacerArrastrable(nodoObj);
@@ -396,6 +427,49 @@
                 guardarNodos();
             }
         }
+
+        function iniciarConexion(nodoObj) {
+            nodoConectando = nodoObj;
+            tablero.classList.add('connecting-mode');
+            nodoObj.el.classList.add('source-node');
+        }
+
+        function cancelarConexion() {
+            if(nodoConectando) nodoConectando.el.classList.remove('source-node');
+            nodoConectando = null;
+            tablero.classList.remove('connecting-mode');
+        }
+
+        function efectuarConexion(id1, id2) {
+            // Revisar si ya existe
+            let existsIndex = enlacesFisicos.findIndex(l => 
+                (l.source === id1 && l.target === id2) || 
+                (l.target === id1 && l.source === id2)
+            );
+            
+            if (existsIndex >= 0) {
+                enlacesFisicos.splice(existsIndex, 1); // Desconectar si existe
+            } else {
+                enlacesFisicos.push({ source: id1, target: id2 }); // Conectar
+            }
+            cancelarConexion();
+            guardarNodos();
+        }
+
+        // Si se hace click en el nodo YO durante conexión
+        document.getElementById('nodoYO').addEventListener('click', (e) => {
+            if (nodoConectando) {
+                e.stopPropagation();
+                efectuarConexion(nodoConectando.id, 'YO');
+            }
+        });
+
+        // Si se hace click en el tablero vacío durante conexión, se cancela
+        tablero.addEventListener('click', (e) => {
+            if (e.target === tablero || e.target.id === 'physics-lines') {
+                cancelarConexion();
+            }
+        });
 
         function hacerArrastrable(nodoObj) {
             let el = nodoObj.el;
@@ -442,6 +516,9 @@
                 el.releasePointerCapture(e.pointerId);
                 el.classList.remove('dragging');
                 
+                // Si suelta el nodo encima de otro mientras NO está en modo conexión, podríamos 
+                // dejarlo como está. La conexión ahora es explícita con el botón 🔗.
+                
                 guardarNodos();
             });
             
@@ -468,23 +545,42 @@
                 const cx = rect.width / 2;
                 const cy = rect.height / 2;
                 
-                const SPRING_K = 0.005; 
-                const DAMPING = 0.88; 
-                const REPULSION = 2500; 
+                // Forzar posición de YO desde JS para que coincida con las líneas SVG durante la impresión
+                const nodoYO = document.getElementById('nodoYO');
+                nodoYO.style.left = `${cx}px`;
+                nodoYO.style.top = `${cy}px`;
+                
+                const SPRING_K = 0.003;  
+                const LINK_K = 0.002; // Súper débil, ya no tira como caucho
+                const DAMPING = 0.85; 
+                const REPULSION = 2000; // Repulsión suave
                 const IDEAL_DIST = Math.min(rect.width, rect.height) * 0.35;
+                const LINK_DIST = 250; // Mucha distancia para que tengan espacio
                 
                 let lineas = '';
 
+                // Dibujar línea temporal si está en modo conexión
+                if (nodoConectando && window.lastMouseX !== undefined) {
+                    lineas += `<line x1="${nodoConectando.x}" y1="${nodoConectando.y}" x2="${window.lastMouseX}" y2="${window.lastMouseY}" stroke="var(--primary)" stroke-width="2" stroke-dasharray="4" />`;
+                }
+
                 nodosFisicos.forEach((nodo, i) => {
                     if (!nodo.isDragging) {
-                        // 1. Resorte hacia la órbita del centro
+                        let fx = 0;
+                        let fy = 0;
+                        
+                        // 1. Gravedad / Órbita al centro para TODOS los nodos por igual
                         let dx = cx - nodo.x;
                         let dy = cy - nodo.y;
                         let dist = Math.sqrt(dx*dx + dy*dy) || 1;
                         let force = (dist - IDEAL_DIST) * SPRING_K;
+                        fx += (dx / dist) * force;
+                        fy += (dy / dist) * force;
                         
-                        let fx = (dx / dist) * force;
-                        let fy = (dy / dist) * force;
+                        if (dist > IDEAL_DIST * 1.5) {
+                            fx += dx * 0.001;
+                            fy += dy * 0.001;
+                        }
                         
                         // 2. Repulsión entre nodos (anti-colisión)
                         nodosFisicos.forEach((other, j) => {
@@ -492,22 +588,45 @@
                                 let ox = nodo.x - other.x;
                                 let oy = nodo.y - other.y;
                                 let odist = Math.sqrt(ox*ox + oy*oy) || 1;
-                                if (odist < 160) {
+                                if (odist < 180) {
                                     let rep = REPULSION / (odist * odist);
                                     fx += (ox / odist) * rep;
                                     fy += (oy / odist) * rep;
                                 }
                             }
                         });
-                        
-                        // Gravedad suave al centro si se aleja mucho
-                        if (dist > IDEAL_DIST * 1.5) {
-                            fx += dx * 0.0005;
-                            fy += dy * 0.0005;
-                        }
 
                         nodo.vx += fx;
                         nodo.vy += fy;
+                    }
+                });
+
+                // 3. Aplicar fuerzas de resortes (Enlaces explícitos)
+                enlacesFisicos.forEach(enlace => {
+                    let source = (enlace.source === 'YO') ? {x: cx, y: cy, isDragging: true, vx:0, vy:0} : nodosFisicos.find(n => n.id === enlace.source);
+                    let target = (enlace.target === 'YO') ? {x: cx, y: cy, isDragging: true, vx:0, vy:0} : nodosFisicos.find(n => n.id === enlace.target);
+                    
+                    if (source && target) {
+                        // Fuerza elástica súper suave solo si se alejan muchísimo
+                        let dx = target.x - source.x;
+                        let dy = target.y - source.y;
+                        let dist = Math.sqrt(dx*dx + dy*dy) || 1;
+                        let force = (dist - LINK_DIST) * LINK_K;
+                        
+                        let fx = (dx / dist) * force;
+                        let fy = (dy / dist) * force;
+                        
+                        if (!source.isDragging && enlace.source !== 'YO') { source.vx += fx; source.vy += fy; }
+                        if (!target.isDragging && enlace.target !== 'YO') { target.vx -= fx; target.vy -= fy; }
+                        
+                        // Dibujar línea de conexión
+                        lineas += `<line x1="${source.x}" y1="${source.y}" x2="${target.x}" y2="${target.y}" stroke="#64748b" stroke-width="3" stroke-linecap="round" opacity="0.6" />`;
+                    }
+                });
+
+                // 4. Integración y Render
+                nodosFisicos.forEach(nodo => {
+                    if (!nodo.isDragging) {
                         nodo.vx *= DAMPING;
                         nodo.vy *= DAMPING;
                         
@@ -521,19 +640,17 @@
                         nodo.y += nodo.vy;
                     }
 
-                    // Render (Actualizar DOM)
+                    // Render DOM
                     let transf = `translate(-50%, -50%) rotate(${nodo.isDragging ? 0 : nodo.rotacion}deg) scale(${nodo.isDragging ? 1.05 : 1})`;
                     nodo.el.style.transform = transf;
                     nodo.el.style.left = `${nodo.x}px`;
                     nodo.el.style.top = `${nodo.y}px`;
                     
-                    // Línea de red
-                    let colorLine = 'rgba(100, 116, 139, 0.4)'; // text-muted
-                    if (nodo.tipo === 'azul') colorLine = 'rgba(79, 70, 229, 0.5)'; // primary
-                    else if (nodo.tipo === 'verde') colorLine = 'rgba(16, 185, 129, 0.5)'; // emerald
-                    else if (nodo.tipo === 'amarillo') colorLine = 'rgba(245, 158, 11, 0.5)'; // amber
-
-                    lineas += `<line x1="${cx}" y1="${cy}" x2="${nodo.x}" y2="${nodo.y}" stroke="${colorLine}" stroke-width="2" stroke-dasharray="6" />`;
+                    // Línea débil al centro si NO está conectado explícitamente a NADA ni siquiera al YO.
+                    let misEnlaces = enlacesFisicos.filter(l => l.source === nodo.id || l.target === nodo.id);
+                    if (misEnlaces.length === 0) {
+                        lineas += `<line x1="${cx}" y1="${cy}" x2="${nodo.x}" y2="${nodo.y}" stroke="rgba(100, 116, 139, 0.2)" stroke-width="1" stroke-dasharray="4" />`;
+                    }
                 });
                 
                 svg.innerHTML = lineas;
@@ -543,7 +660,7 @@
         }
 
         function guardarNodos() {
-            const data = nodosFisicos.map(n => ({
+            const dataNodes = nodosFisicos.map(n => ({
                 id: n.id,
                 tipo: n.tipo,
                 texto: n.texto,
@@ -551,18 +668,26 @@
                 y: n.y,
                 rotacion: n.rotacion
             }));
-            localStorage.setItem('maker_act1_nodes', JSON.stringify(data));
+            localStorage.setItem('maker_act1_nodes', JSON.stringify(dataNodes));
+            localStorage.setItem('maker_act1_links', JSON.stringify(enlacesFisicos));
         }
 
         function cargarNodos() {
-            const data = JSON.parse(localStorage.getItem('maker_act1_nodes') || '[]');
-            data.forEach(n => crearNodo(n.tipo, true, n));
+            const dataNodes = JSON.parse(localStorage.getItem('maker_act1_nodes') || '[]');
+            enlacesFisicos = JSON.parse(localStorage.getItem('maker_act1_links') || '[]');
+            dataNodes.forEach(n => crearNodo(n.tipo, true, n));
         }
 
         function darRecompensa() {
             let xp = parseInt(localStorage.getItem('maker_xp') || 0);
             localStorage.setItem('maker_xp', xp + 10);
         }
+
+        // Registrar pos de mouse para la línea de conexión temporal
+        document.addEventListener('pointermove', (e) => {
+            window.lastMouseX = e.clientX;
+            window.lastMouseY = e.clientY;
+        });
     </script>
 </body>
 </html>
