@@ -233,10 +233,13 @@
                     <h3 class="section-title title-bug">🚫 1. Problema (Bug)</h3>
                     <div class="tags-container" id="bugContainer">
                         <div class="tag-btn bug" onclick="selectBug(this, 'Falta de agua potable')">Falta de agua potable</div>
-                        <div class="tag-btn bug" onclick="selectBug(this, 'Mascotas asustadas/perdidas')">Mascotas asustadas</div>
-                        <div class="tag-btn bug" onclick="selectBug(this, 'Apagones de energía')">Apagones de energía</div>
-                        <div class="tag-btn bug" onclick="selectBug(this, 'No hay comunicación')">No hay comunicación</div>
-                        <div class="tag-btn bug" onclick="selectBug(this, 'Estructuras afectadas')">Estructuras afectadas</div>
+                        <div class="tag-btn bug" onclick="selectBug(this, 'Mascotas asustadas/perdidas')">Mascotas asustadas/perdidas</div>
+                        <div class="tag-btn bug" onclick="selectBug(this, 'Apagones / Sin iluminación')">Apagones / Sin iluminación</div>
+                        <div class="tag-btn bug" onclick="selectBug(this, 'Personas aisladas sin comunicación')">Aislados sin comunicación</div>
+                        <div class="tag-btn bug" onclick="selectBug(this, 'Vías bloqueadas por escombros')">Vías bloqueadas</div>
+                        <div class="tag-btn bug" onclick="selectBug(this, 'Falta de refugios temporales')">Falta de refugios temporales</div>
+                        <div class="tag-btn bug" onclick="selectBug(this, 'Ansiedad / Pánico colectivo')">Ansiedad / Pánico colectivo</div>
+                        <div class="tag-btn bug" onclick="selectBug(this, 'Falta de alimentos seguros')">Falta de alimentos seguros</div>
                     </div>
                     <div class="custom-input-wrap">
                         <input type="text" class="custom-input" id="customBug" placeholder="Otro problema..." oninput="checkFormReady()">
@@ -250,6 +253,8 @@
                         <div class="tag-btn target" onclick="selectTarget(this, 'Adultos Mayores')">Adultos Mayores</div>
                         <div class="tag-btn target" onclick="selectTarget(this, 'Animales / Mascotas')">Mascotas</div>
                         <div class="tag-btn target" onclick="selectTarget(this, 'Rescatistas')">Rescatistas</div>
+                        <div class="tag-btn target" onclick="selectTarget(this, 'Personas con Discapacidad')">Personas con Discapacidad</div>
+                        <div class="tag-btn target" onclick="selectTarget(this, 'Personal Médico')">Personal Médico</div>
                         <div class="tag-btn target" onclick="selectTarget(this, 'Comunidad General')">Comunidad General</div>
                     </div>
                     <div class="custom-input-wrap">
@@ -267,7 +272,9 @@
                         <div class="tag-btn tech" onclick="toggleTech(this, 'Biotecnología')">🧬 Biotecnología</div>
                         <div class="tag-btn tech" onclick="toggleTech(this, 'Impresión 3D')">🖨️ Impresión 3D</div>
                         <div class="tag-btn tech" onclick="toggleTech(this, 'Energía Solar')">☀️ Energía Solar</div>
-                        <div class="tag-btn tech" onclick="toggleTech(this, 'Radiocomunicación')">📻 Radiocomunicación</div>
+                        <div class="tag-btn tech" onclick="toggleTech(this, 'Radiocomunicación')">📻 Radiocomunicación / LoRa</div>
+                        <div class="tag-btn tech" onclick="toggleTech(this, 'Inteligencia Artificial')">🧠 Inteligencia Artificial</div>
+                        <div class="tag-btn tech" onclick="toggleTech(this, 'Mecánica Básica')">🔧 Mecánica Básica</div>
                     </div>
                 </div>
 
@@ -277,9 +284,13 @@
                     <div class="tags-container" id="resourceContainer">
                         <div class="tag-btn resource" onclick="toggleResource(this, 'Botellas Plásticas')">Botellas Plásticas</div>
                         <div class="tag-btn resource" onclick="toggleResource(this, 'Escombros de ladrillo')">Escombros</div>
-                        <div class="tag-btn resource" onclick="toggleResource(this, 'Baterías de carros')">Baterías usadas</div>
+                        <div class="tag-btn resource" onclick="toggleResource(this, 'Baterías de carros/viejas')">Baterías usadas</div>
                         <div class="tag-btn resource" onclick="toggleResource(this, 'Agua Lluvia')">Agua Lluvia</div>
                         <div class="tag-btn resource" onclick="toggleResource(this, 'Ropa Vieja / Telas')">Telas viejas</div>
+                        <div class="tag-btn resource" onclick="toggleResource(this, 'Cajas de cartón')">Cajas de cartón</div>
+                        <div class="tag-btn resource" onclick="toggleResource(this, 'Madera recuperada')">Madera recuperada</div>
+                        <div class="tag-btn resource" onclick="toggleResource(this, 'Bicicletas dañadas')">Bicicletas dañadas</div>
+                        <div class="tag-btn resource" onclick="toggleResource(this, 'Electrónica basura')">Electrónica basura (E-waste)</div>
                     </div>
                 </div>
             </div>

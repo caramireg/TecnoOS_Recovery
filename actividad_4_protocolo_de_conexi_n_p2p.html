@@ -227,22 +227,14 @@
                     
                     <h3 style="color: var(--neon-green);">[Tx] ¿Qué ofrezco hoy?</h3>
                     <div class="tags-grid" id="tx-tags">
-                        <div class="port-tag tx" onclick="toggleTag(this, 'tx')">🤣 Hacer reír / Chistes</div>
-                        <div class="port-tag tx" onclick="toggleTag(this, 'tx')">🎧 Escuchar atentamente</div>
-                        <div class="port-tag tx" onclick="toggleTag(this, 'tx')">🎮 Jugar un rato en el recreo</div>
-                        <div class="port-tag tx" onclick="toggleTag(this, 'tx')">📚 Ayudar con un proyecto</div>
-                        <div class="port-tag tx" onclick="toggleTag(this, 'tx')">🫂 Dar un abrazo de apoyo</div>
+                        <!-- Generado por JS -->
                     </div>
                 </div>
 
                 <div class="port-section">
                     <h3 style="color: var(--neon-magenta);">[Rx] ¿Qué necesito hoy?</h3>
                     <div class="tags-grid" id="rx-tags">
-                        <div class="port-tag rx" onclick="toggleTag(this, 'rx')">🗣️ Hablar sobre el sismo</div>
-                        <div class="port-tag rx" onclick="toggleTag(this, 'rx')">🤫 Silencio y no hablar del tema</div>
-                        <div class="port-tag rx" onclick="toggleTag(this, 'rx')">🫂 Compañía sin palabras</div>
-                        <div class="port-tag rx" onclick="toggleTag(this, 'rx')">🧩 Distraerme con un juego</div>
-                        <div class="port-tag rx" onclick="toggleTag(this, 'rx')">🤝 Ayuda porque me siento atrasado</div>
+                        <!-- Generado por JS -->
                     </div>
                 </div>
 
@@ -312,6 +304,35 @@
         let connections = []; // Guarda los matches realizados
         let qrcode_obj = null;
 
+        const peerPairs = {
+            "humor": { tx: "🤣 Contar un chiste", rx: "🤣 Necesito reír un rato" },
+            "escuchar": { tx: "🎧 Escuchar sin juzgar", rx: "🗣️ Necesito desahogarme" },
+            "jugar": { tx: "🎮 Jugar para distraernos", rx: "🧩 Necesito distraerme" },
+            "estudiar": { tx: "📚 Explicar un tema", rx: "🤝 Ayuda con las clases" },
+            "abrazo": { tx: "🫂 Dar un abrazo", rx: "🫂 Necesito un abrazo" },
+            "silencio": { tx: "🤫 Hacer compañía en silencio", rx: "🤫 Compañía sin hablar" },
+            "deporte": { tx: "🏃‍♂️ Salir a caminar/correr", rx: "🏃‍♀️ Liberar energía" },
+            "arte": { tx: "🎨 Dibujar / Colorear juntos", rx: "🎨 Algo creativo para calmarme" },
+            "compartir": { tx: "🥪 Compartir mi merienda", rx: "🥪 Hambre/Olvidé la comida" },
+            "musica": { tx: "🎵 Compartir mi música", rx: "🎵 Escuchar música relajante" },
+            "meditar": { tx: "🧘 Guiar respiración profunda", rx: "🧘 Ayuda para calmar mi respiración" },
+            "manualidades": { tx: "📄 Enseñar a hacer Origami", rx: "📄 Ocupar mis manos con algo" },
+            "leer": { tx: "📖 Leer un cuento o historia", rx: "📖 Escuchar una buena historia" },
+            "pasear": { tx: "🚶 Acompañar a caminar un rato", rx: "🚶 Salir un rato del salón" },
+            "mascotas": { tx: "🐶 Mostrar fotos de mi mascota", rx: "🐶 Ver algo tierno / animales" },
+            "apuntes": { tx: "📝 Prestar mis apuntes", rx: "📝 Necesito ponerme al día" },
+            "organizar": { tx: "🧹 Ayudar a ordenar el pupitre", rx: "🧹 Me siento desorganizado/abrumado" }
+        };
+
+        const txGrid = document.getElementById('tx-tags');
+        const rxGrid = document.getElementById('rx-tags');
+
+        // Inicializar botones en el DOM
+        for (const [id, texts] of Object.entries(peerPairs)) {
+            txGrid.innerHTML += `<div class="port-tag tx" data-id="${id}" onclick="toggleTag(this, 'tx')">${texts.tx}</div>`;
+            rxGrid.innerHTML += `<div class="port-tag rx" data-id="${id}" onclick="toggleTag(this, 'rx')">${texts.rx}</div>`;
+        }
+
         window.onload = () => {
             if(window.innerWidth < 800) toggleManual();
             cargarDatos();
@@ -334,8 +355,8 @@
         }
 
         function guardarDatos() {
-            misTx = Array.from(document.querySelectorAll('.port-tag.tx.active')).map(el => el.innerText);
-            misRx = Array.from(document.querySelectorAll('.port-tag.rx.active')).map(el => el.innerText);
+            misTx = Array.from(document.querySelectorAll('.port-tag.tx.active')).map(el => el.getAttribute('data-id'));
+            misRx = Array.from(document.querySelectorAll('.port-tag.rx.active')).map(el => el.getAttribute('data-id'));
             const nombre = document.getElementById('userName').value.trim();
             
             localStorage.setItem('maker_act4_tx', JSON.stringify(misTx));
@@ -351,10 +372,10 @@
             document.getElementById('userName').value = nombre;
             
             document.querySelectorAll('.port-tag.tx').forEach(el => {
-                if(misTx.includes(el.innerText)) el.classList.add('active');
+                if(misTx.includes(el.getAttribute('data-id'))) el.classList.add('active');
             });
             document.querySelectorAll('.port-tag.rx').forEach(el => {
-                if(misRx.includes(el.innerText)) el.classList.add('active');
+                if(misRx.includes(el.getAttribute('data-id'))) el.classList.add('active');
             });
 
             connections = JSON.parse(localStorage.getItem('maker_act4_connections') || '[]');
@@ -460,21 +481,21 @@
                 let matchRealizado = false;
                 let matchReason = "";
 
-                // Lo que él ofrece, es lo que yo necesito?
+                // Lo que él ofrece, ¿es lo que yo necesito?
                 for (let r of misRx) {
                     if (pTx.includes(r)) {
                         matchRealizado = true;
-                        matchReason = `Él te ofrece: ${r}`;
+                        matchReason = `¡Él ofrece lo que tú necesitas! (${peerPairs[r] ? peerPairs[r].tx : r})`;
                         break;
                     }
                 }
 
-                // Lo que yo ofrezco, es lo que él necesita?
+                // Lo que yo ofrezco, ¿es lo que él necesita?
                 if (!matchRealizado) {
                     for (let t of misTx) {
                         if (pRx.includes(t)) {
                             matchRealizado = true;
-                            matchReason = `Tú le ofreces: ${t}`;
+                            matchReason = `¡Tú ofreces lo que él necesita! (${peerPairs[t] ? peerPairs[t].rx : t})`;
                             break;
                         }
                     }
